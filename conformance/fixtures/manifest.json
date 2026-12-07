@@ -4333,7 +4333,7 @@
     },
     {
       "args": [],
-      "description": "Write a deliberately unsafe ZIP member directly with ZipInfo; never extract it.",
+      "description": "Write a deliberately unsafe ZIP member; preserve raw names and never extract it.",
       "expect": {
         "by_kind": {
           "album_membership_missing": 0,
@@ -4412,7 +4412,7 @@
     },
     {
       "args": [],
-      "description": "Write a deliberately unsafe ZIP member directly with ZipInfo; never extract it.",
+      "description": "Write a deliberately unsafe ZIP member; preserve raw names and never extract it.",
       "expect": {
         "by_kind": {
           "album_membership_missing": 0,
@@ -4491,7 +4491,7 @@
     },
     {
       "args": [],
-      "description": "Write a deliberately unsafe ZIP member directly with ZipInfo; never extract it.",
+      "description": "Write a deliberately unsafe ZIP member; preserve raw names and never extract it.",
       "expect": {
         "by_kind": {
           "album_membership_missing": 0,
@@ -4570,7 +4570,7 @@
     },
     {
       "args": [],
-      "description": "Write a deliberately unsafe ZIP member directly with ZipInfo; never extract it.",
+      "description": "Write a deliberately unsafe ZIP member; preserve raw names and never extract it.",
       "expect": {
         "by_kind": {
           "album_membership_missing": 0,
@@ -4649,7 +4649,7 @@
     },
     {
       "args": [],
-      "description": "Write a deliberately unsafe ZIP member directly with ZipInfo; never extract it.",
+      "description": "Write a deliberately unsafe ZIP member; preserve raw names and never extract it.",
       "expect": {
         "by_kind": {
           "album_membership_missing": 0,
@@ -23915,7 +23915,7 @@
         "exit": 2,
         "findings": [
           {
-            "album_title": null,
+            "album_title": "Trip",
             "confidence": "exact",
             "field": null,
             "immich_ids": [],
@@ -24088,7 +24088,7 @@
           "missing": 0,
           "not_inspected": 1,
           "related_copy": 0,
-          "server_duplicate": 0,
+          "server_duplicate": 1,
           "sidecar_orphan": 0,
           "source_conflict": 0,
           "takeout_duplicate": 0
@@ -24096,6 +24096,20 @@
         "complete": false,
         "exit": 2,
         "findings": [
+          {
+            "album_title": null,
+            "confidence": "exact",
+            "field": null,
+            "immich_ids": [
+              "a-1",
+              "a-3"
+            ],
+            "kind": "server_duplicate",
+            "reason": "multiple_server_records",
+            "takeout_paths": [
+              "Takeout/Google Photos/Photos from 2019/a.jpg"
+            ]
+          },
           {
             "album_title": null,
             "confidence": "exact",

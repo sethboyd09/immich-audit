@@ -590,8 +590,13 @@ def cases() -> list[Case]:
         ("unsafe_drive", "C:evil.jpg"),
         ("unsafe_unc", "\\\\host\\share\\evil.jpg"),
     ]:
-        c = add(basic(case_id, "Write a deliberately unsafe ZIP member directly with ZipInfo; never extract it."))
-        c.inputs["part1.zip"] = [(path, seed())]
+        c = add(basic(case_id, "Write a deliberately unsafe ZIP member; preserve raw names and never extract it."))
+        # ZipInfo rewrites backslashes on Windows. Patch both filename headers
+        # from an equal-length portable placeholder, as for the NUL fixture.
+        placeholder = path.replace("\\", "_")
+        c.inputs["part1.zip"] = [(placeholder, seed())]
+        if placeholder != path:
+            c.raw_name_patches = [(placeholder, path)]
         c.server["assets"] = []
         gap(c, "invalid_input", "input", paths=[path], additional=[finding("invalid_input", [path], "unsafe_path")])
 
@@ -1048,6 +1053,7 @@ def cases() -> list[Case]:
         {"type": "status", "path": "/api/search/metadata", "album_id": "al-1", "status": 404, "times": 1}
     ]
     gap(c, "request_failed", "membership")
+    c.expect["findings"] = [finding("not_inspected", [], "request_failed", album="Trip")]
     c.question = "How can a status fault target membership search without intercepting the earlier asset traversal?"
     c.proposed = (
         "Add a documented membership-only search fault selector (album ID), return 404 for that traversal, "
@@ -1149,7 +1155,14 @@ def cases() -> list[Case]:
             # Three pages leave a new non-null cursor on the duplicated second page.
             c.server["assets"] = [asset(), asset(asset_id="a-2"), asset(asset_id="a-3")]
             c.server["faults"] = [{"type": "page_size", "size": 1}, {"type": "repeat_asset_id"}]
-            gap(c, "inventory_changed", "assets")
+            # Pages contain a-1, a-1, a-3. The repeat prevents completeness,
+            # but the two distinct observed IDs prove a duplicate checksum.
+            gap(
+                c,
+                "inventory_changed",
+                "assets",
+                additional=[finding("server_duplicate", [PHOTO], "multiple_server_records", ids=["a-1", "a-3"])],
+            )
         elif case_id == "inventory_changed":
             c.inputs["part1.zip"].append(album(YEAR))
             c.server["albums"] = [server_album()]
@@ -1365,8 +1378,9 @@ def safe_folder_write(root: Path, name: str, data: bytes) -> None:
 def patch_zip_names(path: Path, replacements: list[tuple[str, str]]) -> None:
     """Patch equal-length filename bytes in local headers and the central index.
 
-    ZipInfo itself truncates names at NUL. Never extract this archive or pass its
-    names to filesystem setup; assert each placeholder occurs in both headers.
+    ZipInfo truncates names at NUL and rewrites backslashes on Windows. Never
+    extract this archive or pass its names to filesystem setup; assert each
+    placeholder occurs in both headers.
     """
     raw = path.read_bytes()
     with zipfile.ZipFile(path) as archive:

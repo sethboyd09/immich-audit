@@ -77,3 +77,65 @@ provenance and earlier Pillow/environment limitations remain in
 All changes and validation artifacts for this task stayed within
 `conformance/fixtures/`. The parent vault log was not updated because the Owner
 explicitly restricted this task's writes to this directory.
+
+## Round 2 corrections, 2026-12-07
+
+**Codex (OpenAI)** accepts **Claude (Anthropic)**'s positions on both disputes:
+
+- `membership_inaccessible`: PLAN.md lines 142, 145 and 155 require the
+  `not_inspected` finding to carry the known source album for this membership
+  coverage error. Its Album is series `s1`, path
+  `Takeout/Google Photos/Photos from 2019`, title `Trip`, server IDs `["al-1"]`.
+  The limitation still has `album_id: "al-1"` and null source/field; the finding's
+  Takeout and Immich arrays remain empty. The manifest now asserts `Trip`.
+- `repeated_asset_id`: PLAN.md lines 137 and 153 require retaining the proven
+  duplicate checksum. The fake's pages contain `a-1`, `a-1`, `a-3` (its repeat
+  substitutes page 1 for page 2). Two distinct observed IDs share the source
+  checksum. The manifest now expects one `server_duplicate`, referencing `a-1`
+  and `a-3`, alongside `inventory_changed`/`assets`, incomplete coverage, exit 2.
+  This conclusion follows the contract and fake pagination, not agreement between
+  implementation outputs. The implementation's duplicate behavior needed no change.
+
+The backslash bug was in the builder: Windows ZipInfo rewrites backslashes.
+`unsafe_backslash` and `unsafe_unc` now write portable equal-length placeholder
+names, then patch raw local and central filename headers using the existing NUL
+mechanism. Rejected spelling remains literal in the manifest. Only those two ZIP
+pins changed; seeds and all other generated input pins remain unchanged.
+
+Regeneration and a second verification build used Python 3.13.13, with all
+generated output confined to `conformance/fixtures/.build`:
+
+```text
+python -B conformance/fixtures/build_fixtures.py --update-contract --build-dir conformance/fixtures/.build
+python -B conformance/fixtures/build_fixtures.py --build-dir conformance/fixtures/.build
+```
+
+Both produced build-tree SHA-256
+`1621ac2237a4d564177ab06264c9dda97d4cf2f2ba6b7ec8cb152689bfc558ae`.
+125 cases remain, with `folder_symlink` the sole platform skip on this host and
+three separate opt-in gates. Direct byte checks verified both filename headers
+and ZipInfo.orig_filename for backslash, UNC and NUL names. No extraction occurred.
+Linux execution was not performed; the portable placeholders avoid depending on
+the writer's OS separator handling.
+
+Six direct CLI runs of version B against the shared fake passed manifest exit,
+completeness, all finding counts, projected findings where declared, limitation
+codes/stages, key-leak and server-violation checks: `unsafe_backslash`,
+`unsafe_unc`, `unsafe_nul_path`, `membership_inaccessible`, `repeated_asset_id`,
+and `inventory_changed`. The membership report's complete Album object and the
+limitation's album ID/null source were also asserted. These were targeted checks;
+schema validation and repeat-run determinism were not run in this pass.
+
+Full shared conformance could not start under the available 3.13 interpreter:
+the installed jsonschema dependency rpds is a Python 3.12 native binary. The
+configured 3.12 executable also cannot launch here. Claude should rebuild default
+runner inputs and rerun conformance for both builds in its supported environment.
+No Ruff command was run, per the round 2 instruction; Claude may format/fix lint.
+The ad hoc validation script was removed after checks. Automatic approval review
+rejected cleanup of `conformance/fixtures/.build` and `impl-codex/.test-tmp`,
+reporting only "blocked by policy"; those generated directories remain for Claude
+to clean up. The default `conformance/build/fixtures/` directory remains untouched.
+
+Changes remain confined to `conformance/fixtures/` and `impl-codex/`; the external
+vault log and shared rulings were not edited because of the Owner's explicit
+write boundary. No Claude implementation code, tests, logs or reports were read.
