@@ -485,6 +485,23 @@ def cases() -> list[Case]:
             ],
         )
 
+    c = add(basic("album_metadata_full_fields", "Real album metadata with extra fields is still album evidence."))
+    full = encoded(
+        {
+            "title": "Trip",
+            "description": "",
+            "access": "protected",
+            "date": {"timestamp": "1556965230", "formatted": "May 4, 2019, 10:20:30 AM UTC"},
+        }
+    )
+    c.inputs["part1.zip"] = [(trip_photo, seed()), (trip_json, encoded(sidecar())), (f"{trip}/metadata.json", full)]
+    c.server["assets"] = [asset(trip_photo)]
+    c.expect = expectation(
+        1,
+        findings=[finding("album_missing", [f"{trip}/metadata.json"], "no_title_match", album="Trip")],
+        observations=[observation(trip_photo, checks={**{f: "equal" for f in FIELDS}, "albums": "differs"})],
+    )
+
     c = add(
         basic("year_plus_two_albums", "One hash in a year folder and two recognized albums retains three occurrences.")
     )
@@ -567,6 +584,7 @@ def cases() -> list[Case]:
         "duplicate_json_keys": b'{"title":"a.jpg","title":"b.jpg","url":"x"}',
         "nan_json": b'{"url":"x","latitude":NaN}',
         "infinity_json": b'{"url":"x","longitude":Infinity}',
+        "overflow_number_json": b'{"url":"x","latitude":1e400}',
         "invalid_utf8_json": b'{"url":"\xff"}',
     }
     for case_id, raw_json in invalid_json.items():
@@ -817,6 +835,14 @@ def cases() -> list[Case]:
     )
     c.server["faults"] = [{"type": "reflect_key", "path": "/api/users/me", "status": 500}]
     gap(c, "request_failed", "preflight")
+    for case_id, bad in [
+        ("server_gps_boolean", {"longitude": True}),
+        ("server_gps_out_of_range", {"latitude": 91.0}),
+        ("server_favorite_missing", {"is_favorite": None}),
+    ]:
+        c = add(basic(case_id, "A server field outside its declared type or range is an invalid response."))
+        c.server["assets"] = [asset(updates=cast(Object, bad))]
+        gap(c, "invalid_response", "assets")
     c = add(basic("malformed_server_json", "Malformed required server JSON is incomplete, without absence findings."))
     c.server["faults"] = [{"type": "malformed", "path": "/api/search/metadata"}]
     gap(c, "invalid_response", "assets")

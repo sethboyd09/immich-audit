@@ -2930,6 +2930,98 @@
     },
     {
       "args": [],
+      "description": "Real album metadata with extra fields is still album evidence.",
+      "expect": {
+        "by_kind": {
+          "album_membership_missing": 0,
+          "album_missing": 1,
+          "ambiguous": 0,
+          "intentional_exclusion": 0,
+          "invalid_input": 0,
+          "media_without_sidecar": 0,
+          "metadata_differs": 0,
+          "missing": 0,
+          "not_inspected": 0,
+          "related_copy": 0,
+          "server_duplicate": 0,
+          "sidecar_orphan": 0,
+          "source_conflict": 0,
+          "takeout_duplicate": 0
+        },
+        "complete": true,
+        "exit": 1,
+        "findings": [
+          {
+            "album_title": "Trip",
+            "confidence": "exact",
+            "field": null,
+            "immich_ids": [],
+            "kind": "album_missing",
+            "reason": "no_title_match",
+            "takeout_paths": [
+              "Takeout/Google Photos/Trip/metadata.json"
+            ]
+          }
+        ],
+        "limitations": [],
+        "observations": [
+          {
+            "checks": {
+              "albums": "differs",
+              "archived": "equal",
+              "capture_time": "equal",
+              "description": "equal",
+              "favorite": "equal",
+              "gps": "equal"
+            },
+            "path": "Takeout/Google Photos/Trip/a.jpg",
+            "role": "media",
+            "status": "processed"
+          }
+        ],
+        "stdout_text": null
+      },
+      "id": "album_metadata_full_fields",
+      "server": {
+        "albums": [],
+        "assets": [
+          {
+            "description": "hello",
+            "file_created_at": "2019-05-04T10:20:30.000Z",
+            "id": "a-1",
+            "is_favorite": false,
+            "is_trashed": false,
+            "latitude": 40.5,
+            "live_photo_video_id": null,
+            "longitude": -3.25,
+            "media": "Takeout/Google Photos/Trip/a.jpg",
+            "original_file_name": "a.jpg",
+            "owner_id": "u-owner",
+            "visibility": "timeline"
+          }
+        ],
+        "faults": [],
+        "key_permissions": [
+          "asset.read",
+          "album.read",
+          "user.read"
+        ],
+        "user_id": "u-owner",
+        "version": {
+          "major": 3,
+          "minor": 4,
+          "patch": 2
+        }
+      },
+      "takeout": [
+        {
+          "input": "part1.zip",
+          "series": "s1"
+        }
+      ]
+    },
+    {
+      "args": [],
       "description": "One hash in a year folder and two recognized albums retains three occurrences.",
       "expect": {
         "by_kind": {
@@ -4215,6 +4307,99 @@
         "stdout_text": null
       },
       "id": "infinity_json",
+      "server": {
+        "albums": [],
+        "assets": [],
+        "faults": [],
+        "key_permissions": [
+          "asset.read",
+          "album.read",
+          "user.read"
+        ],
+        "user_id": "u-owner",
+        "version": {
+          "major": 3,
+          "minor": 4,
+          "patch": 2
+        }
+      },
+      "takeout": [
+        {
+          "input": "part1.zip",
+          "series": "s1"
+        }
+      ]
+    },
+    {
+      "args": [],
+      "description": "Strict JSON input validation must produce an explicit input limitation.",
+      "expect": {
+        "by_kind": {
+          "album_membership_missing": 0,
+          "album_missing": 0,
+          "ambiguous": 0,
+          "intentional_exclusion": 0,
+          "invalid_input": 1,
+          "media_without_sidecar": 0,
+          "metadata_differs": 0,
+          "missing": 0,
+          "not_inspected": 1,
+          "related_copy": 0,
+          "server_duplicate": 0,
+          "sidecar_orphan": 0,
+          "source_conflict": 0,
+          "takeout_duplicate": 0
+        },
+        "complete": false,
+        "exit": 2,
+        "findings": [
+          {
+            "album_title": null,
+            "confidence": "exact",
+            "field": null,
+            "immich_ids": [],
+            "kind": "invalid_input",
+            "reason": "invalid_json",
+            "takeout_paths": [
+              "bad.json"
+            ]
+          },
+          {
+            "album_title": null,
+            "confidence": "exact",
+            "field": null,
+            "immich_ids": [],
+            "kind": "not_inspected",
+            "reason": "invalid_input",
+            "takeout_paths": [
+              "bad.json"
+            ]
+          }
+        ],
+        "limitations": [
+          {
+            "code": "invalid_input",
+            "stage": "input"
+          }
+        ],
+        "observations": [
+          {
+            "checks": {
+              "albums": "not_applicable",
+              "archived": "not_applicable",
+              "capture_time": "not_applicable",
+              "description": "not_applicable",
+              "favorite": "not_applicable",
+              "gps": "not_applicable"
+            },
+            "path": "bad.json",
+            "role": "invalid",
+            "status": "invalid"
+          }
+        ],
+        "stdout_text": null
+      },
+      "id": "overflow_number_json",
       "server": {
         "albums": [],
         "assets": [],
@@ -21354,6 +21539,249 @@
             "type": "reflect_key"
           }
         ],
+        "key_permissions": [
+          "asset.read",
+          "album.read",
+          "user.read"
+        ],
+        "user_id": "u-owner",
+        "version": {
+          "major": 3,
+          "minor": 4,
+          "patch": 2
+        }
+      },
+      "takeout": [
+        {
+          "input": "part1.zip",
+          "series": "s1"
+        }
+      ]
+    },
+    {
+      "args": [],
+      "description": "A server field outside its declared type or range is an invalid response.",
+      "expect": {
+        "by_kind": {
+          "album_membership_missing": 0,
+          "album_missing": 0,
+          "ambiguous": 0,
+          "intentional_exclusion": 0,
+          "invalid_input": 0,
+          "media_without_sidecar": 0,
+          "metadata_differs": 0,
+          "missing": 0,
+          "not_inspected": 1,
+          "related_copy": 0,
+          "server_duplicate": 0,
+          "sidecar_orphan": 0,
+          "source_conflict": 0,
+          "takeout_duplicate": 0
+        },
+        "complete": false,
+        "exit": 2,
+        "findings": [
+          {
+            "album_title": null,
+            "confidence": "exact",
+            "field": null,
+            "immich_ids": [],
+            "kind": "not_inspected",
+            "reason": "invalid_response",
+            "takeout_paths": []
+          }
+        ],
+        "limitations": [
+          {
+            "code": "invalid_response",
+            "stage": "assets"
+          }
+        ],
+        "observations": [],
+        "stdout_text": null
+      },
+      "id": "server_gps_boolean",
+      "server": {
+        "albums": [],
+        "assets": [
+          {
+            "description": "hello",
+            "file_created_at": "2019-05-04T10:20:30.000Z",
+            "id": "a-1",
+            "is_favorite": false,
+            "is_trashed": false,
+            "latitude": 40.5,
+            "live_photo_video_id": null,
+            "longitude": true,
+            "media": "Takeout/Google Photos/Photos from 2019/a.jpg",
+            "original_file_name": "a.jpg",
+            "owner_id": "u-owner",
+            "visibility": "timeline"
+          }
+        ],
+        "faults": [],
+        "key_permissions": [
+          "asset.read",
+          "album.read",
+          "user.read"
+        ],
+        "user_id": "u-owner",
+        "version": {
+          "major": 3,
+          "minor": 4,
+          "patch": 2
+        }
+      },
+      "takeout": [
+        {
+          "input": "part1.zip",
+          "series": "s1"
+        }
+      ]
+    },
+    {
+      "args": [],
+      "description": "A server field outside its declared type or range is an invalid response.",
+      "expect": {
+        "by_kind": {
+          "album_membership_missing": 0,
+          "album_missing": 0,
+          "ambiguous": 0,
+          "intentional_exclusion": 0,
+          "invalid_input": 0,
+          "media_without_sidecar": 0,
+          "metadata_differs": 0,
+          "missing": 0,
+          "not_inspected": 1,
+          "related_copy": 0,
+          "server_duplicate": 0,
+          "sidecar_orphan": 0,
+          "source_conflict": 0,
+          "takeout_duplicate": 0
+        },
+        "complete": false,
+        "exit": 2,
+        "findings": [
+          {
+            "album_title": null,
+            "confidence": "exact",
+            "field": null,
+            "immich_ids": [],
+            "kind": "not_inspected",
+            "reason": "invalid_response",
+            "takeout_paths": []
+          }
+        ],
+        "limitations": [
+          {
+            "code": "invalid_response",
+            "stage": "assets"
+          }
+        ],
+        "observations": [],
+        "stdout_text": null
+      },
+      "id": "server_gps_out_of_range",
+      "server": {
+        "albums": [],
+        "assets": [
+          {
+            "description": "hello",
+            "file_created_at": "2019-05-04T10:20:30.000Z",
+            "id": "a-1",
+            "is_favorite": false,
+            "is_trashed": false,
+            "latitude": 91.0,
+            "live_photo_video_id": null,
+            "longitude": -3.25,
+            "media": "Takeout/Google Photos/Photos from 2019/a.jpg",
+            "original_file_name": "a.jpg",
+            "owner_id": "u-owner",
+            "visibility": "timeline"
+          }
+        ],
+        "faults": [],
+        "key_permissions": [
+          "asset.read",
+          "album.read",
+          "user.read"
+        ],
+        "user_id": "u-owner",
+        "version": {
+          "major": 3,
+          "minor": 4,
+          "patch": 2
+        }
+      },
+      "takeout": [
+        {
+          "input": "part1.zip",
+          "series": "s1"
+        }
+      ]
+    },
+    {
+      "args": [],
+      "description": "A server field outside its declared type or range is an invalid response.",
+      "expect": {
+        "by_kind": {
+          "album_membership_missing": 0,
+          "album_missing": 0,
+          "ambiguous": 0,
+          "intentional_exclusion": 0,
+          "invalid_input": 0,
+          "media_without_sidecar": 0,
+          "metadata_differs": 0,
+          "missing": 0,
+          "not_inspected": 1,
+          "related_copy": 0,
+          "server_duplicate": 0,
+          "sidecar_orphan": 0,
+          "source_conflict": 0,
+          "takeout_duplicate": 0
+        },
+        "complete": false,
+        "exit": 2,
+        "findings": [
+          {
+            "album_title": null,
+            "confidence": "exact",
+            "field": null,
+            "immich_ids": [],
+            "kind": "not_inspected",
+            "reason": "invalid_response",
+            "takeout_paths": []
+          }
+        ],
+        "limitations": [
+          {
+            "code": "invalid_response",
+            "stage": "assets"
+          }
+        ],
+        "observations": [],
+        "stdout_text": null
+      },
+      "id": "server_favorite_missing",
+      "server": {
+        "albums": [],
+        "assets": [
+          {
+            "description": "hello",
+            "file_created_at": "2019-05-04T10:20:30.000Z",
+            "id": "a-1",
+            "is_favorite": null,
+            "is_trashed": false,
+            "latitude": 40.5,
+            "live_photo_video_id": null,
+            "longitude": -3.25,
+            "media": "Takeout/Google Photos/Photos from 2019/a.jpg",
+            "original_file_name": "a.jpg",
+            "owner_id": "u-owner",
+            "visibility": "timeline"
+          }
+        ],
+        "faults": [],
         "key_permissions": [
           "asset.read",
           "album.read",
