@@ -1,0 +1,288 @@
+{
+  "albums": [
+    {
+      "albumName": "Sample Album",
+      "albumThumbnailAssetId": "daf47a72-89a4-4ca7-be10-78ac174637cc",
+      "albumUsers": [
+        {
+          "role": "owner",
+          "user": {
+            "avatarColor": "amber",
+            "email": "audit-test@example.invalid",
+            "id": "dc6d2685-1bb4-42b3-aa3e-0556620b1439",
+            "name": "Audit Test",
+            "profileChangedAt": "2026-12-07T20:15:59.907641+00:00",
+            "profileImagePath": ""
+          }
+        }
+      ],
+      "assetCount": 1,
+      "createdAt": "2026-12-07T20:37:14.340Z",
+      "description": "",
+      "endDate": "2019-05-04T00:00:00.000Z",
+      "hasSharedLink": false,
+      "id": "6e630acb-38c1-4c7c-b15c-a0f3f1588c21",
+      "isActivityEnabled": true,
+      "lastModifiedAssetTimestamp": "2026-12-07T20:37:14.881Z",
+      "order": "desc",
+      "shared": false,
+      "startDate": "2019-05-04T00:00:00.000Z",
+      "updatedAt": "2026-12-07T20:37:14.340Z"
+    }
+  ],
+  "api_keys_me": {
+    "createdAt": "2026-12-07T20:34:26.085Z",
+    "id": "f442e2ab-55fc-45b4-9579-d73a19154e2c",
+    "name": "audit-v1",
+    "permissions": [
+      "asset.read",
+      "album.read",
+      "user.read"
+    ],
+    "updatedAt": "2026-12-07T20:34:26.085Z"
+  },
+  "asset_detail": {
+    "checksum": "3qllawuFSCHTcjK4ht36SFXgDTA=",
+    "createdAt": "2026-12-07T20:37:14.188Z",
+    "duplicateId": null,
+    "duration": null,
+    "exifInfo": {
+      "city": "Los Santos de la Humosa",
+      "country": "Spain",
+      "dateTimeOriginal": "2019-05-04T10:20:30+00:00",
+      "description": "hello",
+      "exifImageHeight": 48,
+      "exifImageWidth": 64,
+      "exposureTime": null,
+      "fNumber": null,
+      "fileSizeInByte": 678,
+      "focalLength": null,
+      "iso": null,
+      "latitude": 40.5,
+      "lensModel": null,
+      "longitude": -3.25,
+      "make": null,
+      "model": null,
+      "modifyDate": "2019-05-04T10:20:30+00:00",
+      "orientation": null,
+      "projectionType": null,
+      "rating": null,
+      "state": "Madrid",
+      "timeZone": "Europe/Madrid"
+    },
+    "fileCreatedAt": "2019-05-04T10:20:30.000Z",
+    "fileModifiedAt": "2019-05-04T10:20:30.000Z",
+    "hasMetadata": true,
+    "height": 48,
+    "id": "daf47a72-89a4-4ca7-be10-78ac174637cc",
+    "isArchived": false,
+    "isEdited": false,
+    "isFavorite": true,
+    "isOffline": false,
+    "isTrashed": false,
+    "libraryId": null,
+    "livePhotoVideoId": null,
+    "localDateTime": "2019-05-04T12:20:30.000Z",
+    "originalFileName": "sample-red.jpg",
+    "originalMimeType": "image/jpeg",
+    "originalPath": "/data/upload/dc6d2685-1bb4-42b3-aa3e-0556620b1439/5a/7b/5a7b94ad-f076-45a3-a4b0-2b117e637b2f.jpg",
+    "owner": {
+      "avatarColor": "amber",
+      "email": "audit-test@example.invalid",
+      "id": "dc6d2685-1bb4-42b3-aa3e-0556620b1439",
+      "name": "Audit Test",
+      "profileChangedAt": "2026-12-07T20:15:59.907641+00:00",
+      "profileImagePath": ""
+    },
+    "ownerId": "dc6d2685-1bb4-42b3-aa3e-0556620b1439",
+    "people": [],
+    "resized": true,
+    "stack": null,
+    "tags": [],
+    "thumbhash": "lVoDBYBID2Z2eHeJh3iIdp+I8YuH",
+    "type": "IMAGE",
+    "updatedAt": "2026-12-07T20:37:14.881Z",
+    "visibility": "timeline",
+    "width": 64
+  },
+  "error_400_size": {
+    "errors": [
+      {
+        "code": "too_big",
+        "inclusive": true,
+        "maximum": 1000,
+        "message": "Too big: expected number to be <=1000",
+        "origin": "number",
+        "path": [
+          "size"
+        ]
+      }
+    ],
+    "message": "Validation failed"
+  },
+  "error_401": {
+    "message": "Invalid API key"
+  },
+  "search_album": {
+    "albums": {
+      "count": 0,
+      "facets": [],
+      "items": [],
+      "total": 0
+    },
+    "assets": {
+      "count": 1,
+      "facets": [],
+      "items": [
+        {
+          "checksum": "3qllawuFSCHTcjK4ht36SFXgDTA=",
+          "createdAt": "2026-12-07T20:37:14.188Z",
+          "duplicateId": null,
+          "duration": null,
+          "exifInfo": {
+            "city": "Los Santos de la Humosa",
+            "country": "Spain",
+            "dateTimeOriginal": "2019-05-04T10:20:30+00:00",
+            "description": "hello",
+            "exifImageHeight": 48,
+            "exifImageWidth": 64,
+            "exposureTime": null,
+            "fNumber": null,
+            "fileSizeInByte": 678,
+            "focalLength": null,
+            "iso": null,
+            "latitude": 40.5,
+            "lensModel": null,
+            "longitude": -3.25,
+            "make": null,
+            "model": null,
+            "modifyDate": "2019-05-04T10:20:30+00:00",
+            "orientation": null,
+            "projectionType": null,
+            "rating": null,
+            "state": "Madrid",
+            "timeZone": "Europe/Madrid"
+          },
+          "fileCreatedAt": "2019-05-04T10:20:30.000Z",
+          "fileModifiedAt": "2019-05-04T10:20:30.000Z",
+          "hasMetadata": true,
+          "height": 48,
+          "id": "daf47a72-89a4-4ca7-be10-78ac174637cc",
+          "isArchived": false,
+          "isEdited": false,
+          "isFavorite": true,
+          "isOffline": false,
+          "isTrashed": false,
+          "libraryId": null,
+          "livePhotoVideoId": null,
+          "localDateTime": "2019-05-04T12:20:30.000Z",
+          "originalFileName": "sample-red.jpg",
+          "originalMimeType": "image/jpeg",
+          "originalPath": "/data/upload/dc6d2685-1bb4-42b3-aa3e-0556620b1439/5a/7b/5a7b94ad-f076-45a3-a4b0-2b117e637b2f.jpg",
+          "ownerId": "dc6d2685-1bb4-42b3-aa3e-0556620b1439",
+          "people": [],
+          "resized": true,
+          "thumbhash": "lVoDBYBID2Z2eHeJh3iIdp+I8YuH",
+          "type": "IMAGE",
+          "updatedAt": "2026-12-07T20:37:14.881Z",
+          "visibility": "timeline",
+          "width": 64
+        }
+      ],
+      "nextCursor": null,
+      "nextPage": null,
+      "total": 1
+    }
+  },
+  "search_metadata": {
+    "albums": {
+      "count": 0,
+      "facets": [],
+      "items": [],
+      "total": 0
+    },
+    "assets": {
+      "count": 1,
+      "facets": [],
+      "items": [
+        {
+          "checksum": "3qllawuFSCHTcjK4ht36SFXgDTA=",
+          "createdAt": "2026-12-07T20:37:14.188Z",
+          "duplicateId": null,
+          "duration": null,
+          "exifInfo": {
+            "city": "Los Santos de la Humosa",
+            "country": "Spain",
+            "dateTimeOriginal": "2019-05-04T10:20:30+00:00",
+            "description": "hello",
+            "exifImageHeight": 48,
+            "exifImageWidth": 64,
+            "exposureTime": null,
+            "fNumber": null,
+            "fileSizeInByte": 678,
+            "focalLength": null,
+            "iso": null,
+            "latitude": 40.5,
+            "lensModel": null,
+            "longitude": -3.25,
+            "make": null,
+            "model": null,
+            "modifyDate": "2019-05-04T10:20:30+00:00",
+            "orientation": null,
+            "projectionType": null,
+            "rating": null,
+            "state": "Madrid",
+            "timeZone": "Europe/Madrid"
+          },
+          "fileCreatedAt": "2019-05-04T10:20:30.000Z",
+          "fileModifiedAt": "2019-05-04T10:20:30.000Z",
+          "hasMetadata": true,
+          "height": 48,
+          "id": "daf47a72-89a4-4ca7-be10-78ac174637cc",
+          "isArchived": false,
+          "isEdited": false,
+          "isFavorite": true,
+          "isOffline": false,
+          "isTrashed": false,
+          "libraryId": null,
+          "livePhotoVideoId": null,
+          "localDateTime": "2019-05-04T12:20:30.000Z",
+          "originalFileName": "sample-red.jpg",
+          "originalMimeType": "image/jpeg",
+          "originalPath": "/data/upload/dc6d2685-1bb4-42b3-aa3e-0556620b1439/5a/7b/5a7b94ad-f076-45a3-a4b0-2b117e637b2f.jpg",
+          "ownerId": "dc6d2685-1bb4-42b3-aa3e-0556620b1439",
+          "people": [],
+          "resized": true,
+          "thumbhash": "lVoDBYBID2Z2eHeJh3iIdp+I8YuH",
+          "type": "IMAGE",
+          "updatedAt": "2026-12-07T20:37:14.881Z",
+          "visibility": "timeline",
+          "width": 64
+        }
+      ],
+      "nextCursor": null,
+      "nextPage": null,
+      "total": 1
+    }
+  },
+  "users_me": {
+    "avatarColor": "amber",
+    "clusterGroupId": "788fea4e-12a6-4187-ad2f-19e3ec21ead5",
+    "createdAt": "2026-12-07T20:15:59.907Z",
+    "deletedAt": null,
+    "email": "audit-test@example.invalid",
+    "id": "dc6d2685-1bb4-42b3-aa3e-0556620b1439",
+    "isAdmin": true,
+    "license": null,
+    "name": "Audit Test",
+    "oauthId": "",
+    "profileChangedAt": "2026-12-07T20:15:59.907Z",
+    "profileImagePath": "",
+    "quotaSizeInBytes": null,
+    "quotaUsageInBytes": 678,
+    "shouldChangePassword": true,
+    "status": "active",
+    "storageLabel": "admin",
+    "updatedAt": "2026-12-07T20:37:14.216Z"
+  }
+}
