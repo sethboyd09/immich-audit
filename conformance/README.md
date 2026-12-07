@@ -97,10 +97,18 @@ Verified on the live test server, 2026-12-07 (see `samples/`):
 
 - `media` names a file inside the case's built Takeout (the first input that contains it); the fake server computes the base64 SHA-1 checksum from those bytes. `sha1_hex` can be given instead, for a server asset with no Takeout counterpart.
 - `latitude`, `longitude`, `description` null means no EXIF value. `exif: false` makes `exifInfo` null.
+- `visibility: "locked"` assets are never returned by search (Immich hides them from API keys).
+- `stacked: true` marks a stack member: search returns it only when the request has `withStacked: true` (otherwise the request is also recorded as a violation).
+- `detail_only: true` keeps an asset out of search but serves it from `GET /api/assets/{id}` (e.g. a hidden Live Photo video).
+- `checksum_override` replaces the computed checksum string verbatim (e.g. invalid base64).
 - Asset IDs and user IDs may be any string; the fake server does not require UUIDs.
 - `faults` inject failures. Each fault is an object with `type`:
-  - `{"type": "status", "path": "/api/search/metadata", "status": 503, "times": 1}` returns the status for the first N matching requests (with `Retry-After: 1` for 429/503).
-  - `{"type": "repeat_cursor"}` returns the same `nextCursor` forever.
+  - `{"type": "status", "path": "/api/search/metadata", "status": 503, "times": 1}` returns the status for the first N matching requests, with `Retry-After` for 429/503 (`retry_after`, default 1). Optional `album_id` limits it to searches whose `filter.albumIds.any` contains that album (membership traversal only).
+  - `{"type": "repeat_cursor"}` returns the first page once, then empty pages with the same constant non-null `nextCursor` forever.
+  - `{"type": "empty_page"}` returns an empty first page whose `nextCursor` leads to the real first page.
+  - `{"type": "repeat_asset_id"}` (with `page_size`) serves page 1's items again as page 2, under a new cursor.
+  - `{"type": "change_asset", "asset_id": "a-1", "updated_at": "2026-01-01T00:00:00.000Z", "fields": {}}` serves the asset unchanged the first time, then with the new `updatedAt` (and any state `fields` overrides) every later time, in search or detail.
+  - `{"type": "partial_response", "path": "/api/search/metadata", "times": 1}` sends headers with a long `Content-Length`, a truncated body, then closes the connection.
   - `{"type": "redirect", "path": "/api/users/me", "to": "http://127.0.0.2:9/api/users/me"}`.
   - `{"type": "reflect_key", "path": "/api/albums", "status": 500}` returns an error body that contains the received API key.
   - `{"type": "page_size", "size": 2}` caps search pages at 2 items, to test pagination.

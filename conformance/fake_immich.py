@@ -44,6 +44,7 @@ class FakeState:
     requests: list[Recorded] = field(default_factory=list)
     violations: list[str] = field(default_factory=list)
     fault_hits: dict[int, int] = field(default_factory=dict)
+    served: dict[str, int] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock)
 
     def checksum(self, asset: dict[str, Any]) -> str:
@@ -95,6 +96,14 @@ def asset_json(state: FakeState, a: dict[str, Any], detail: bool) -> dict[str, A
             "projectionType": None,
             "rating": None,
         }
+    served = state.served.get(a["id"], 0)
+    state.served[a["id"]] = served + 1
+    change = next(
+        (f for f in state.server.get("faults", []) if f["type"] == "change_asset" and f["asset_id"] == a["id"]),
+        None,
+    )
+    if change is not None and served >= 1:
+        a = {**a, "updated_at": change["updated_at"], **change.get("fields", {})}
     visibility = a.get("visibility", "timeline")
     body: dict[str, Any] = {
         "id": a["id"],
@@ -177,7 +186,11 @@ def search(state: FakeState, body: dict[str, Any]) -> tuple[int, Any]:
     if "filter" not in body:
         state.violations.append("search without structured filter")
 
-    assets = [a for a in state.server["assets"] if a.get("visibility") != "locked"]
+    faults = state.server.get("faults", [])
+    assets = [a for a in state.server["assets"] if a.get("visibility") != "locked" and not a.get("detail_only", False)]
+    if body.get("withStacked") is not True:
+        state.violations.append("search without withStacked=true")
+        assets = [a for a in assets if not a.get("stacked", False)]
     if filt.get("trashedAt") == {"eq": None}:
         assets = [a for a in assets if not a.get("is_trashed", False)]
     else:
@@ -193,27 +206,44 @@ def search(state: FakeState, body: dict[str, Any]) -> tuple[int, Any]:
         assets = [a for a in assets if a["id"] in member_ids]
     assets.sort(key=lambda a: a["id"])
 
-    page_cap = next(
-        (f["size"] for f in state.server.get("faults", []) if f["type"] == "page_size"),
-        None,
-    )
+    def has(kind: str) -> bool:
+        return any(f["type"] == kind for f in faults)
+
+    page_cap = next((f["size"] for f in faults if f["type"] == "page_size"), None)
     effective = min(size, page_cap) if page_cap else size
     cursor = body.get("cursor")
+    if has("repeat_cursor") and cursor == REPEAT_TOKEN:
+        return 200, search_page([], len(assets), REPEAT_TOKEN, None)
+    if has("empty_page") and cursor is None:
+        return 200, search_page([], len(assets), encode_offset(0), "2")
     offset = int(base64.b64decode(cursor).decode()) if cursor else 0
-    page = assets[offset : offset + effective]
+    start_at = 0 if has("repeat_asset_id") and offset == effective else offset
+    page = assets[start_at : start_at + effective]
     next_offset = offset + effective
-    next_cursor = base64.b64encode(str(next_offset).encode()).decode() if next_offset < len(assets) else None
-    if any(f["type"] == "repeat_cursor" for f in state.server.get("faults", [])):
-        next_cursor = base64.b64encode(b"0").decode()
+    next_cursor = encode_offset(next_offset) if next_offset < len(assets) else None
+    if has("repeat_cursor"):
+        next_cursor = REPEAT_TOKEN
     items = [asset_json(state, a, detail=False) for a in page]
-    return 200, {
+    next_page = None if next_cursor is None else str(offset // effective + 2)
+    return 200, search_page(items, len(assets), next_cursor, next_page)
+
+
+REPEAT_TOKEN = "cmVwZWF0"  # noqa: S105 - opaque cursor, not a secret
+
+
+def encode_offset(offset: int) -> str:
+    return base64.b64encode(str(offset).encode()).decode()
+
+
+def search_page(items: list[Any], total: int, next_cursor: str | None, next_page: str | None) -> dict[str, Any]:
+    return {
         "albums": {"total": 0, "count": 0, "items": [], "facets": []},
         "assets": {
-            "total": len(assets),
+            "total": total,
             "count": len(items),
             "items": items,
             "facets": [],
-            "nextPage": None if next_cursor is None else str(offset // effective + 2),
+            "nextPage": next_page,
             "nextCursor": next_cursor,
         },
     }
@@ -259,14 +289,29 @@ class Handler(BaseHTTPRequestHandler):
                 state.violations.append(f"non-allowlisted request {method} {path}")
                 self._send(404, {"message": "Not Found"})
                 return
+            filt = body.get("filter") if isinstance(body, dict) else None
+            albums_sel = filt.get("albumIds") if isinstance(filt, dict) else None
+            searched_albums = albums_sel.get("any", []) if isinstance(albums_sel, dict) else []
             for index, fault in enumerate(state.server.get("faults", [])):
                 if fault.get("path") not in (None, path):
+                    continue
+                if "album_id" in fault and fault["album_id"] not in searched_albums:
                     continue
                 hits = state.fault_hits.get(index, 0)
                 if fault["type"] == "status" and hits < fault.get("times", 1):
                     state.fault_hits[index] = hits + 1
-                    headers = {"Retry-After": "1"} if fault["status"] in (429, 503) else {}
-                    self._send(fault["status"], {"message": "fault"}, headers)
+                    retry = {"Retry-After": str(fault.get("retry_after", 1))}
+                    self._send(fault["status"], {"message": "fault"}, retry if fault["status"] in (429, 503) else {})
+                    return
+                if fault["type"] == "partial_response" and hits < fault.get("times", 1):
+                    state.fault_hits[index] = hits + 1
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", "100000")
+                    self.end_headers()
+                    self.wfile.write(b'{"assets": {"items": [')
+                    self.wfile.flush()
+                    self.close_connection = True
                     return
                 if fault["type"] == "redirect":
                     self._send(302, {}, {"Location": fault["to"]})

@@ -15,8 +15,21 @@ from fake_immich import FakeImmich
 
 HERE = Path(__file__).parent
 SCHEMA = json.loads((HERE.parent / "docs" / "contract" / "report.schema.json").read_text(encoding="utf-8"))
-MANIFEST = json.loads((HERE / "fixtures" / "manifest.json").read_text(encoding="utf-8"))
 BUILD = HERE / "build" / "fixtures"
+# The generated build manifest carries skip_reason for cases still pending review; prefer it when built.
+_MANIFEST_PATH = BUILD / "manifest.json" if (BUILD / "manifest.json").exists() else HERE / "fixtures" / "manifest.json"
+MANIFEST = json.loads(_MANIFEST_PATH.read_text(encoding="utf-8"))
+SCOPE_EXCLUSIONS = sorted(
+    [
+        "locked_assets",
+        "server_trash",
+        "other_owners",
+        "shared_only_albums",
+        "legacy_path_checksums",
+        "transformed_motion_components",
+        "importer_album_enrichment",
+    ]
+)
 SENTINEL_KEY = "SENTINEL-KEY-7f3a9c2e-do-not-leak"
 ISSUE_KINDS = {
     "missing",
@@ -172,6 +185,7 @@ def test_case(case: dict[str, Any], cli: list[str], tmp_path: Path) -> None:
         "report is not sorted-key, two-space JSON"
     )
     check_report_invariants(report)
+    assert sorted(report["scope"]["exclusions"]) == SCOPE_EXCLUSIONS, "scope.exclusions must be the 7 fixed exclusions"
 
     expected_stdout = expect.get("stdout_text")
     if expected_stdout is not None:

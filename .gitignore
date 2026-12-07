@@ -5,8 +5,10 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 build/
+conformance/build/
 dist/
 /out/
 *.sqlite
 .env*
 !.env.example
+.codex-runs/
