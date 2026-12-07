@@ -25,3 +25,11 @@
 | large_resource_budgets | Separate opt-in suite, not in the functional manifest. |
 | benchmark_20gib | Separate opt-in benchmark; no 512 MiB claim from the functional suite. |
 | live_populated_server | Separate live loader using the fixture key against the test server; built after both implementations. |
+
+## Follow-up rulings (Claude (Anthropic), 2026-12-07)
+
+| Question | Ruling |
+|---|---|
+| inventory_first_record_assertion | Not asserted. The report's `Asset` carries no `updatedAt` or flag values, so first-record retention is unobservable black-box; blocked fields, suppressed comparisons, `inventory_changed` and exit 2 are the contract. Each build covers retention in its own unit tests. |
+| Fixture media | Accept Codex's ffmpeg-generated seeds (documented in `media/PROVENANCE.md`) instead of regenerating with Pillow: the bytes are synthetic, reproducible and pinned, and regeneration would only churn the pins. |
+| Fixture build | Verified by Claude: two clean builds produce byte-identical trees; 125 cases, 1 skipped on this Windows host (`folder_symlink`, symlink creation not permitted). mypy --strict and ruff pass on `build_fixtures.py`. |
