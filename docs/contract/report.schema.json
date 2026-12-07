@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/immich-audit/immich-audit/docs/contract/report.schema.json",
+  "title": "immich-audit report, schema_version 1",
+  "description": "Normative field list is docs/PLAN.md 'JSON contract'. This schema checks structure and types; ordering, determinism and emission rules are checked by the conformance runner.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run", "scope", "coverage", "summary", "observations", "findings"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "run": {"$ref": "#/$defs/Run"},
+    "scope": {"$ref": "#/$defs/Scope"},
+    "coverage": {"$ref": "#/$defs/Coverage"},
+    "summary": {"$ref": "#/$defs/Summary"},
+    "observations": {"type": "array", "items": {"$ref": "#/$defs/Observation"}},
+    "findings": {"type": "array", "items": {"$ref": "#/$defs/Finding"}}
+  },
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "timestamp": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"},
+    "sha1": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "nullableString": {"type": ["string", "null"]},
+    "stage": {"enum": ["preflight", "input", "assets", "albums", "membership", "asset_detail", "compare"]},
+    "field": {"enum": ["capture_time", "gps", "description", "favorite", "archived"]},
+    "checkValue": {"enum": ["equal", "differs", "unavailable", "blocked", "not_applicable"]},
+    "kind": {"enum": [
+      "missing", "metadata_differs", "album_missing", "album_membership_missing", "sidecar_orphan",
+      "media_without_sidecar", "takeout_duplicate", "server_duplicate", "invalid_input", "ambiguous",
+      "related_copy", "intentional_exclusion", "not_inspected", "source_conflict"
+    ]},
+    "limitationCode": {"enum": [
+      "invalid_input", "limit_exceeded", "request_failed", "invalid_response", "inventory_changed",
+      "association_candidate", "association_ambiguous", "source_conflict", "unsupported_version",
+      "access_denied", "internal_error"
+    ]},
+    "exclusion": {"enum": [
+      "locked_assets", "server_trash", "other_owners", "shared_only_albums", "legacy_path_checksums",
+      "transformed_motion_components", "importer_album_enrichment"
+    ]},
+    "gps": {
+      "type": "object", "additionalProperties": false, "required": ["latitude", "longitude"],
+      "properties": {
+        "latitude": {"type": "number", "minimum": -90, "maximum": 90},
+        "longitude": {"type": "number", "minimum": -180, "maximum": 180}
+      }
+    },
+    "value": {"oneOf": [
+      {"type": "null"}, {"type": "boolean"}, {"type": "string"}, {"type": "number"}, {"$ref": "#/$defs/gps"}
+    ]},
+    "Run": {
+      "type": "object", "additionalProperties": false,
+      "required": ["tool_version", "server_version", "started_at", "finished_at", "profile", "server_url",
+                   "search_pages", "requests", "elapsed_ms"],
+      "properties": {
+        "tool_version": {"type": "string"},
+        "server_version": {"$ref": "#/$defs/nullableString"},
+        "started_at": {"$ref": "#/$defs/timestamp"},
+        "finished_at": {"$ref": "#/$defs/timestamp"},
+        "profile": {"enum": ["default", "immich-go"]},
+        "server_url": {"type": "string"},
+        "search_pages": {"$ref": "#/$defs/count"},
+        "requests": {"$ref": "#/$defs/count"},
+        "elapsed_ms": {"$ref": "#/$defs/count"}
+      }
+    },
+    "Scope": {
+      "type": "object", "additionalProperties": false,
+      "required": ["owner_id", "assets", "albums", "exclusions", "media_extensions"],
+      "properties": {
+        "owner_id": {"$ref": "#/$defs/nullableString"},
+        "assets": {"const": "owner_active_unlocked"},
+        "albums": {"const": "owned"},
+        "exclusions": {"type": "array", "items": {"$ref": "#/$defs/exclusion"}, "uniqueItems": true},
+        "media_extensions": {"type": "array", "items": {"type": "string", "pattern": "^\\.[a-z0-9]+$"}, "uniqueItems": true}
+      }
+    },
+    "Source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["series", "input", "path", "entry", "sha1"],
+      "properties": {
+        "series": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+        "input": {"type": "string"},
+        "path": {"type": "string"},
+        "entry": {"type": ["integer", "null"], "minimum": 0},
+        "sha1": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/sha1"}]}
+      }
+    },
+    "Asset": {
+      "type": "object", "additionalProperties": false,
+      "required": ["asset_id", "owner_id", "original_file_name", "sha1", "live_photo_video_id"],
+      "properties": {
+        "asset_id": {"type": "string"},
+        "owner_id": {"type": "string"},
+        "original_file_name": {"type": "string"},
+        "sha1": {"$ref": "#/$defs/sha1"},
+        "live_photo_video_id": {"$ref": "#/$defs/nullableString"}
+      }
+    },
+    "Album": {
+      "type": "object", "additionalProperties": false,
+      "required": ["series", "path", "title", "immich_ids"],
+      "properties": {
+        "series": {"type": "string"},
+        "path": {"type": "string"},
+        "title": {"$ref": "#/$defs/nullableString"},
+        "immich_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+      }
+    },
+    "Checks": {
+      "type": "object", "additionalProperties": false,
+      "required": ["capture_time", "gps", "description", "favorite", "archived", "albums"],
+      "properties": {
+        "capture_time": {"$ref": "#/$defs/checkValue"},
+        "gps": {"$ref": "#/$defs/checkValue"},
+        "description": {"$ref": "#/$defs/checkValue"},
+        "favorite": {"$ref": "#/$defs/checkValue"},
+        "archived": {"$ref": "#/$defs/checkValue"},
+        "albums": {"$ref": "#/$defs/checkValue"}
+      }
+    },
+    "Observation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source", "role", "status", "matches", "sidecars", "checks"],
+      "properties": {
+        "source": {"$ref": "#/$defs/Source"},
+        "role": {"enum": ["media", "photo_sidecar", "album_sidecar", "ignored", "invalid"]},
+        "status": {"enum": ["processed", "excluded", "unresolved", "invalid", "ignored"]},
+        "matches": {"type": "array", "items": {"$ref": "#/$defs/Asset"}},
+        "sidecars": {"type": "array", "items": {"$ref": "#/$defs/Source"}},
+        "checks": {"$ref": "#/$defs/Checks"}
+      }
+    },
+    "Limitation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["code", "stage", "source", "asset_id", "album_id", "field"],
+      "properties": {
+        "code": {"$ref": "#/$defs/limitationCode"},
+        "stage": {"$ref": "#/$defs/stage"},
+        "source": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/Source"}]},
+        "asset_id": {"$ref": "#/$defs/nullableString"},
+        "album_id": {"$ref": "#/$defs/nullableString"},
+        "field": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/field"}]}
+      }
+    },
+    "Coverage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["complete", "inputs_total", "entries_total", "media_hashed", "sidecars_parsed", "server_assets", "limitations"],
+      "properties": {
+        "complete": {"type": "boolean"},
+        "inputs_total": {"$ref": "#/$defs/count"},
+        "entries_total": {"$ref": "#/$defs/count"},
+        "media_hashed": {"$ref": "#/$defs/count"},
+        "sidecars_parsed": {"$ref": "#/$defs/count"},
+        "server_assets": {"$ref": "#/$defs/count"},
+        "limitations": {"type": "array", "items": {"$ref": "#/$defs/Limitation"}}
+      }
+    },
+    "Summary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["issues", "info", "by_kind"],
+      "properties": {
+        "issues": {"$ref": "#/$defs/count"},
+        "info": {"$ref": "#/$defs/count"},
+        "by_kind": {
+          "type": "object", "additionalProperties": false,
+          "propertyNames": {"$ref": "#/$defs/kind"},
+          "required": [
+            "missing", "metadata_differs", "album_missing", "album_membership_missing", "sidecar_orphan",
+            "media_without_sidecar", "takeout_duplicate", "server_duplicate", "invalid_input", "ambiguous",
+            "related_copy", "intentional_exclusion", "not_inspected", "source_conflict"
+          ],
+          "additionalProperties": {"$ref": "#/$defs/count"}
+        }
+      }
+    },
+    "Finding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["kind", "confidence", "takeout", "immich", "album", "field", "expected", "actual", "reason", "stage"],
+      "properties": {
+        "kind": {"$ref": "#/$defs/kind"},
+        "confidence": {"enum": ["exact", "candidate", "ambiguous"]},
+        "takeout": {"type": "array", "items": {"$ref": "#/$defs/Source"}},
+        "immich": {"type": "array", "items": {"$ref": "#/$defs/Asset"}},
+        "album": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/Album"}]},
+        "field": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/field"}]},
+        "expected": {"$ref": "#/$defs/value"},
+        "actual": {"$ref": "#/$defs/value"},
+        "reason": {"$ref": "#/$defs/nullableString"},
+        "stage": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/stage"}]}
+      }
+    }
+  }
+}

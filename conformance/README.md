@@ -52,6 +52,30 @@ Run: `python conformance/fixtures/build_fixtures.py` then `pytest conformance --
 - `expect.limitations` is the exact set of `(code, stage)` pairs, or null to skip.
 - `expect.observations` lists observations to check by path; only the listed keys and check fields are compared.
 
+Optional case keys understood by the runner:
+
+| Key | Effect |
+|---|---|
+| `replace_args` | Full argument list after the executable (including `scan`), for usage-error cases. Placeholders `{out}`, `{case_dir}`, `{server}`, `{cache}` are filled in. |
+| `precreate_out` | Write `{}` to the report path first; with exit 3 the runner checks it was not overwritten. |
+| `no_api_key` | Run without `IMMICH_API_KEY` (stdin is not a terminal, so the CLI must exit 3). |
+| `expect_no_requests` | Assert the CLI sent no HTTP request (for usage errors). |
+| `skip_order_check` | Skip the reversed-argument determinism run. |
+| `skip_reason` | Skip the case, with this reason (for example, symlinks unavailable). |
+
+Every case is also run a second time to check determinism, and multi-input cases a third time with `--takeout` arguments reversed.
+
+## Immich 3.4.2 facts the fake server reproduces
+
+Verified on the live test server, 2026-12-07 (see `samples/`):
+
+- `checksum` is base64 of the raw 20-byte SHA-1 of the original file.
+- Albums have no `ownerId`: the owner is the `albumUsers` entry with `role: "owner"`. `assetCount` is present; there is no asset list.
+- `POST /search/metadata` returns `{albums, assets}`; `assets` has `items`, `count`, `total`, `facets`, `nextCursor`, `nextPage`. `size` max is 1000 (400 above it).
+- An unknown album in a search album filter returns 400 `{"message": "Not found or no album.read access"}`.
+- 401 body is `{"message": "Invalid API key"}`. A missing permission returns 403.
+- `exifInfo.dateTimeOriginal` uses `+00:00`, not `Z`. Asset timestamps use `.000Z`.
+
 ## Server state format (`case.server`)
 
 ```json

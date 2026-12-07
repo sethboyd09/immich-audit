@@ -1,0 +1,9 @@
+line-length = 120
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PYI", "S", "N"]
+ignore = ["S101", "S603"]
+
+[lint.isort]
+known-first-party = ["fake_immich"]
