@@ -1,42 +1,38 @@
 # Engineering standards
 
-Agreed by Claude (Anthropic) and Codex (OpenAI) from their research on 2026-12-07. Every change is reviewed against this file. Sources are in `docs/research/`.
+Claude (Anthropic) drafted these standards from both authors' [research](research/). Codex (OpenAI) amended them on 2026-12-07. [PLAN.md](PLAN.md) defines the version 1 contract; these standards govern its implementation.
 
-## Review checklist, in priority order
+## Review order
 
-1. **No false "complete".** Every input file and every API page ends with an explicit outcome. A failed page is never an empty library. A limit that is hit makes the audit incomplete, and the report says so.
-2. **Read-only and secret-safe.** The client sends only allowlisted read operations. The API key comes from an environment variable or a hidden prompt, never a command-line flag. It is sent only to the configured Immich origin (redirects off) and never appears in logs, reprs, exceptions or reports. A sentinel-key test proves this.
-3. **Identity before metadata.** Assets are matched by content hash (SHA-1, compared as raw digest bytes against Immich's base64). Filename, size and ZIP CRC are never proof of identity. Archive and member provenance is kept for every occurrence. Matches are `exact`, `candidate` or `ambiguous`, never guessed.
-4. **Bounded resources.** ZIPs are read, never extracted. Member names that are absolute, drive-qualified, UNC, contain `..` or NUL are rejected. JSON sidecars are read with a byte cap and parsed strictly (no duplicate keys, no NaN/Infinity, typed validation). Retries, timeouts, page counts and concurrency all have finite limits.
-5. **Evidence with every change.** Each behaviour has a test. Bug fixes start with a failing test. Performance claims come with a measurement. Golden-report changes are reviewed by hand.
-6. **Reproducible delivery.** `ruff format`, `ruff check`, `mypy --strict`, pytest with Hypothesis, an installed-wheel test, pinned dev dependencies, and a test matrix of real Immich releases.
+1. No false completeness. Account for every input entry and API continuation. Distinguish a completed audit within its declared scope from proof that a migration preserved everything. Failed reads, unresolved associations, inaccessible required data and exhausted limits remain visible. Never turn an error into an empty result or a missing-file claim.
+2. Read operations and secret handling. Allowlist endpoint, method and request shape. The audit sends no mutation operations. Album GET handlers can maintain thumbnails internally, so do not promise zero server database writes. Read credentials from the environment or a hidden prompt. Disable redirects, verify TLS and send the key only to the configured origin. Never include secrets in logs, exceptions, object representations, caches or reports. Test with a sentinel key, including reflected error bodies.
+3. Identity before metadata. Hash uncompressed media bytes with SHA-1 and compare raw digests with decoded Immich checksums. Names, sizes, paths and ZIP CRCs cannot establish content identity. SHA-1 is an interoperability identifier, not proof against deliberate collisions. Preserve series, input, path and ZIP entry index. Keep repeated source occurrences and multiple server records. Legacy external-library `sha1-path` checksums cannot prove content absence.
+4. Explicit scope. Preserve owner IDs. Version 1 audits the key user's active, unlocked assets and owned albums; partner-owned, shared-only, trashed and locked records are outside that scope. Include archive, hidden and stacked assets within scope. Report these exclusions even on successful runs. A scoped absence is not evidence of migration loss.
+5. Bounded work. Read ZIP members without extracting. Reject absolute, drive-qualified, UNC, traversal and NUL paths, ZIP symlinks, folder symlinks and junctions. Cap decompressed bytes, entry counts, JSON size/depth, HTTP response size, attempts and elapsed time. Check actual reads as well as advertised sizes. ZIP directory parsing itself consumes memory; streaming alone does not guarantee safe handling of arbitrary hostile archives.
+6. Strict external data. Reject duplicate JSON keys, nonfinite numbers and invalid field types. Distinguish absent, null, false and invalid values. Preserve both Google GPS sources and association evidence. Do not silently substitute upload time for capture time or turn uncertain metadata into a definite discrepancy.
+7. Evidence for behavior. Use fixtures and black-box CLI assertions for the shared contract. Use `httpx.MockTransport` for HTTP behavior. Add a failing regression test for a reproduced bug. Review golden changes against the contract; a second implementation's output is not an oracle. Performance claims require measurements.
+8. Reproducible delivery. Pin development tools and supported API fixtures. Require `ruff format --check`, `ruff check`, `mypy --strict`, pytest, targeted Hypothesis properties and an installed-wheel check. Live compatibility claims require passing tests on that exact release.
 
-## What "vibe coded" looks like, and the rule against it
+## Code review rules
 
-| Smell | Rule |
+| Problem | Rule |
 |---|---|
-| Comments that restate the code, chatty docstrings, emoji in output | Comments explain *why*. Docstrings only on public functions, one line unless the contract needs more. |
-| `except Exception: pass`, swallowed errors, retrying everything | Catch only what you can act on. Everything else propagates to one top-level handler that prints a clear message and a non-zero exit code. |
-| Speculative abstraction: managers, factories, plugin systems, unused options | Write the simplest code that meets the spec. No option without a user who needs it. |
-| Invented API fields or endpoints | Every Immich field used must appear in the pinned OpenAPI spec of a supported version and be covered by a test against a real server. |
-| Tests that only assert mocks were called | Tests assert behaviour: inputs to outputs. HTTP is faked with `httpx.MockTransport`, not by mocking our own functions. |
-| One giant file, or 30 tiny ones | Modules follow the pipeline (below), each with one job. |
-| Inconsistent names and styles | Tools enforce one style; names come from the domain (asset, occurrence, sidecar, album, finding). |
+| Comments repeat code; output contains chat filler | Comments explain decisions. Public docstrings describe the contract. Keep CLI diagnostics short. |
+| Swallowed exceptions or retries on every failure | Catch errors where recovery is possible. Use one sanitized top-level error boundary; preserve partial coverage. |
+| Unused options, factories or plugin systems | Implement the agreed version 1 behavior with ordinary modules and functions. |
+| Plausible but unverified API behavior | Check the release-tagged schema and source, then test semantics on a populated server. An accepted request body is insufficient. |
+| Tests depend on private module names | Keep portable acceptance tests at the process/HTTP boundary. Keep implementation-specific unit tests local. |
+| Optimizations change audit results | Cold, warm and cache-disabled runs must agree outside run diagnostics. Never trust path, size, mtime or CRC alone as content identity. |
 
 ## Architecture
 
-```
-takeout reader  ->  observations  ->  matcher  ->  comparer  ->  report
-(zip/folder,        (typed records:    (hash join,   (metadata     (JSON schema v1,
- sidecar parse)      media, sidecar,    sidecar       diffs with    text summary)
-                     album)             pairing)      tolerances)
-immich adapter  ->  server inventory (assets, albums, membership), stored in SQLite
+```text
+Takeout reader -> observations -> association/hash matcher -> comparer -> report
+Immich adapter -> server inventory ---------------------------^
 ```
 
-- Matching and comparison are pure functions over typed records.
-- The Immich adapter is the only module that does network I/O. It detects the server version and refuses versions it has not been tested against.
-- Large state (hashes, server inventory) lives in a local SQLite file, so 100+ GB Takeouts run in bounded memory and reruns reuse cached hashes.
+Matching and comparison use typed records and pure functions where practical. The Immich adapter owns all network I/O. SQLite holds inventories and associations so reports can be written incrementally. ZIP central directories still need an entry budget.
 
-## Dependencies
+Version 1 caches working state only: rehash media and refetch the server on each run. Persistent hash reuse, resumable scans and incremental server sync need separate validity contracts and are deferred.
 
-Runtime: Python 3.12+ standard library plus `httpx`. Dev: `pytest`, `hypothesis`, `mypy`, `ruff`. Adding anything else needs a written reason in the pull request.
+Runtime: Python 3.12+ standard library and `httpx`. Development: `pytest`, `hypothesis`, `mypy`, `ruff`, and a pinned build backend. Additional dependencies need a written reason. Keep implementation reviews and decisions under `docs/`; do not copy real photos, private paths, GPS or credentials into fixtures.
