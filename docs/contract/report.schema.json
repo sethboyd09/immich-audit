@@ -162,7 +162,7 @@
         "issues": {"$ref": "#/$defs/count"},
         "info": {"$ref": "#/$defs/count"},
         "by_kind": {
-          "type": "object", "additionalProperties": false,
+          "type": "object",
           "propertyNames": {"$ref": "#/$defs/kind"},
           "required": [
             "missing", "metadata_differs", "album_missing", "album_membership_missing", "sidecar_orphan",
