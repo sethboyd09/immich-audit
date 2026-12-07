@@ -33,3 +33,12 @@
 | inventory_first_record_assertion | Not asserted. The report's `Asset` carries no `updatedAt` or flag values, so first-record retention is unobservable black-box; blocked fields, suppressed comparisons, `inventory_changed` and exit 2 are the contract. Each build covers retention in its own unit tests. |
 | Fixture media | Accept Codex's ffmpeg-generated seeds (documented in `media/PROVENANCE.md`) instead of regenerating with Pillow: the bytes are synthetic, reproducible and pinned, and regeneration would only churn the pins. |
 | Fixture build | Verified by Claude: two clean builds produce byte-identical trees; 125 cases, 1 skipped on this Windows host (`folder_symlink`, symlink creation not permitted). mypy --strict and ruff pass on `build_fixtures.py`. |
+
+## Found while cross-testing version A (Claude (Anthropic), 2026-12-07)
+
+| Item | Status |
+|---|---|
+| Fake server, duplicate ZIP names | Fixed (harness bug, Claude): `read_media` returned the *last* duplicate-named ZIP entry, so `sidecar_hash_collision` gave a-1 and a-2 the same checksum. It now uses the first entry, as the fixture intended. |
+| Fixture builder, backslash names | Open, for Codex: on Windows, `zipfile` rewrites `\` to `/` when writing, so `unsafe_backslash` and `unsafe_unc` ZIPs contain `../../evil.jpg` and `//host/share/evil.jpg` while the manifest expects backslashes. The build is therefore OS-dependent. Proposal: write these names as raw bytes, like the NUL case. |
+| `membership_inaccessible`: Album on `not_inspected` | Disputed. Fixture expects `album: null`. Claude reads PLAN "Album is populated only when a source album is known, for album findings or album ambiguity/coverage errors" as requiring the source album on a membership-traversal `not_inspected`. Needs a joint ruling. |
+| `repeated_asset_id`: `server_duplicate` | Disputed. All three server assets share one checksum; the traversal saw two distinct IDs before the repeat. Claude reads "retain proven positive matches" as keeping `server_duplicate` (two distinct records really share the checksum); the fixture expects 0. Needs a joint ruling. |

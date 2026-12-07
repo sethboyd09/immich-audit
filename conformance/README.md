@@ -95,7 +95,7 @@ Verified on the live test server, 2026-12-07 (see `samples/`):
 }
 ```
 
-- `media` names a file inside the case's built Takeout (the first input that contains it); the fake server computes the base64 SHA-1 checksum from those bytes. `sha1_hex` can be given instead, for a server asset with no Takeout counterpart.
+- `media` names a file inside the case's built Takeout (the first input that contains it); with duplicate names in one ZIP, the first entry; the fake server computes the base64 SHA-1 checksum from those bytes. `sha1_hex` can be given instead, for a server asset with no Takeout counterpart.
 - `latitude`, `longitude`, `description` null means no EXIF value. `exif: false` makes `exifInfo` null.
 - `visibility: "locked"` assets are never returned by search (Immich hides them from API keys).
 - `stacked: true` marks a stack member: search returns it only when the request has `withStacked: true` (otherwise the request is also recorded as a violation).

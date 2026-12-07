@@ -64,8 +64,10 @@ def read_media(root: Path, logical_path: str) -> bytes:
                 return target.read_bytes()
         elif candidate.suffix == ".zip":
             with zipfile.ZipFile(candidate) as archive:
-                if logical_path in archive.namelist():
-                    return archive.read(logical_path)
+                # First entry with that name: archive.read(name) would return the last duplicate.
+                first = next((i for i in archive.infolist() if i.filename == logical_path), None)
+                if first is not None:
+                    return archive.read(first)
     raise FileNotFoundError(f"server state references media not in the built takeout: {logical_path}")
 
 
