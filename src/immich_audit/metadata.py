@@ -5,7 +5,7 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
-from .model import FIELDS, Audit, Entry
+from .model import EMPTY_DATA, FIELDS, Audit, Entry
 
 
 def description(value: str) -> str:
@@ -92,15 +92,22 @@ def source_metadata(audit: Audit, entry: Entry, profile: str) -> None:
         if profile == "immich-go":
             chosen = exif if nonzero(exif) else primary if nonzero(primary) else None
             if conflict:
-                entry.resolved.add("gps")
+                entry.resolved |= {"gps"}
         else:
             chosen = primary if nonzero(primary) else exif if nonzero(exif) else None
             if conflict:
-                entry.conflicts.add("gps")
+                entry.conflicts |= {"gps"}
         if chosen is not None:
             entry.expected["gps"] = chosen
     except ValueError:
         audit.invalid(entry, "invalid_field", "gps")
+    # Only these two source values are needed by the remaining association rules.
+    retained: dict[str, Any] = {}
+    if isinstance(data.get("title"), str):
+        retained["title"] = data["title"]
+    if data.get("trashed") is True:
+        retained["trashed"] = True
+    entry.data = retained if retained else EMPTY_DATA
 
 
 def actual_field(raw: dict[str, Any], field: str) -> Any:
@@ -154,7 +161,8 @@ def combine_expectations(media: list[Entry], audit: Audit) -> None:
         assert entry.source.sha1 is not None
         groups.setdefault(entry.source.sha1, []).append(entry)
         for sidecar in entry.sidecars:
-            entry.blocked.update(sidecar.blocked)
+            if sidecar.blocked:
+                entry.blocked |= sidecar.blocked
             for field, value in sidecar.expected.items():
                 entry.expected.setdefault(field, value)
     for group in groups.values():
@@ -173,7 +181,7 @@ def combine_expectations(media: list[Entry], audit: Audit) -> None:
             conflict = any(field in s.conflicts for s in selected) or disagree
             if conflict:
                 for entry in group:
-                    entry.blocked.add(field)
+                    entry.blocked |= {field}
                 audit.finding(
                     "ambiguous",
                     evidence,
@@ -192,4 +200,4 @@ def combine_expectations(media: list[Entry], audit: Audit) -> None:
                 )
             if any(field in s.blocked for s in selected):
                 for entry in group:
-                    entry.blocked.add(field)
+                    entry.blocked |= {field}

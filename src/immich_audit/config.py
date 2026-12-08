@@ -25,14 +25,14 @@ class Parser(argparse.ArgumentParser):
         raise UsageError("invalid arguments")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Input:
     series: str
     path: Path
     canonical: str
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Config:
     inputs: list[Input]
     server: str

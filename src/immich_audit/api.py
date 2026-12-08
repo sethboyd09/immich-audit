@@ -15,8 +15,8 @@ from urllib.parse import quote
 import httpx
 
 from .metadata import actual_field
-from .model import FIELDS, Asset, Audit
-from .strict_json import InvalidJSON, JSONLimit, canonical, loads
+from .model import EMPTY_FIELDS, FIELDS, Asset, Audit
+from .strict_json import InvalidJSON, JSONLimit, loads
 
 RETRY_STATUSES = {429, 502, 503, 504}
 HTTP_BYTES = 64 * 1024**2
@@ -319,15 +319,16 @@ class API:
             else None
         )
         used["actual"] = actual
+        assert self.audit.owner is not None
         return Asset(
             raw["id"],
-            raw["ownerId"],
+            self.audit.owner,
             raw["originalFileName"],
             checksum.hex(),
             live,
             used,
             actual,
-            invalid_fields=invalid,
+            invalid_fields=invalid if invalid else EMPTY_FIELDS,
         )
 
     def remember(self, asset: Asset) -> bool:
@@ -335,7 +336,7 @@ class API:
         if previous is None:
             self.audit.assets[asset.id] = asset
             return True
-        if canonical(previous.raw) != canonical(asset.raw):
+        if previous.signature != asset.signature:
             previous.changed = True
             self.audit.assets_complete = False
             return False

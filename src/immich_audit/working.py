@@ -3,15 +3,31 @@ from __future__ import annotations
 import json
 import sqlite3
 import tempfile
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from .model import Audit
 
 
+@dataclass(frozen=True, slots=True)
+class JsonRows:
+    """Repeatable report rows, materialized and redacted one at a time."""
+
+    rows: Callable[[], Iterator[dict[str, Any]]]
+    key: str | None = field(default=None, repr=False)
+
+    def __iter__(self) -> Iterator[dict[str, Any]]:
+        for row in self.rows():
+            yield redact(row, self.key) if self.key is not None else row
+
+
 def redact(value: Any, key: str) -> Any:
     if isinstance(value, str):
         return value.replace(key, "[REDACTED]")
+    if isinstance(value, JsonRows):
+        return JsonRows(lambda: iter(value), key)
     if isinstance(value, list):
         return [redact(item, key) for item in value]
     if isinstance(value, dict):
@@ -71,7 +87,7 @@ class Working:
             )
             connection.executemany(
                 "INSERT INTO audit_findings VALUES (?, ?)",
-                ((i, storage_json(f, self._key)) for i, f in enumerate(audit.findings)),
+                ((i, storage_json(dict(f), self._key)) for i, f in enumerate(audit.findings)),
             )
             connection.executemany(
                 "INSERT INTO audit_associations VALUES (?, ?)",

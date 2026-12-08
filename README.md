@@ -77,11 +77,19 @@ not establish that an importer caused it.
 The source is divided into input reading, association, metadata rules, the Immich
 adapter, albums, comparison, working storage, report generation and the CLI.
 Working inventories and association snapshots are stored in SQLite. **Known v1
-limit:** SQLite is not authoritative for processing. Input records, recognized
-sidecar data, server inventory, observations and findings also reside in memory;
-memory use can grow with their number and size. Making SQLite authoritative is
-deferred. The 512 MiB peak-RSS target must be measured in the opt-in resource
-benchmark and is not a guarantee. No joint-build resource measurement is claimed.
+limit:** SQLite is not authoritative for processing. Input records, extracted
+sidecar values, server inventory and compact findings stay in memory; observations
+and findings are written to the report one at a time. Memory grows with the number
+of entries (about 2 KiB each), not with media size. Measured peak RSS
+(`conformance/bench_memory.py`, Windows, Python 3.12, half the photos on the server):
+
+| ZIP entries | Peak RSS | Time |
+|---|---|---|
+| 50,000 | 133 MiB | 9 s |
+| 250,000 (per-archive limit) | 508 MiB | 48 s |
+
+The 512 MiB target holds up to one full archive. A run at the 1,000,000-entry limit
+needs roughly 2 GiB.
 
 Validation commands for the Python 3.12 test environment:
 

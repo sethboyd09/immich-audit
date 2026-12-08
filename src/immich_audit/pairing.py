@@ -5,7 +5,7 @@ from bisect import bisect_left
 from pathlib import PurePosixPath
 
 from .metadata import source_metadata
-from .model import Audit, Entry
+from .model import Audit, Checks, Entry
 
 
 def full_names(name: str) -> set[str]:
@@ -101,9 +101,9 @@ def pair(audit: Audit, profile: str) -> list[Entry]:
                 if evidence and not medium.sidecars and not medium.ambiguous:
                     medium.sidecars = [evidence[k] for k in sorted(evidence)]
                     medium.candidate = True
-                    medium.candidate_fields.update(
+                    medium.candidate_fields |= {
                         field for sidecar in medium.sidecars for field in sidecar.expected
-                    )
+                    }
                     audit.gap("association_candidate", "compare", medium.source)
     album_dirs = {e.directory for e in audit.entries if e.role == "album_sidecar"}
     identities: dict[tuple[str, str, int], list[Entry]] = {}
@@ -145,13 +145,13 @@ def pair(audit: Audit, profile: str) -> list[Entry]:
         medium.sidecars.sort(key=lambda s: s.source.key())
         if medium.ambiguous:
             medium.status = "unresolved"
-            medium.blocked.update(medium.checks.keys() - {"albums"})
+            medium.blocked |= medium.checks.keys() - {"albums"}
         elif not medium.sidecars:
             audit.finding("media_without_sidecar", [medium], reason="no_sidecar")
         if profile == "immich-go" and len(medium.sidecars) == 1:
             if medium.sidecars[0].data.get("trashed") is True:
                 medium.status = "excluded"
-                medium.checks = dict.fromkeys(medium.checks, "not_applicable")
+                medium.checks = Checks()
                 audit.finding("intentional_exclusion", [medium], reason="source_trash")
     _live_relations(audit, directories)
     return media

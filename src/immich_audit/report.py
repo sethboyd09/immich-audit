@@ -5,7 +5,9 @@ import os
 import tempfile
 import time
 from collections import Counter
+from collections.abc import Iterator, Mapping
 from datetime import UTC, datetime
+from itertools import groupby
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +15,7 @@ from . import __version__
 from .config import Config
 from .model import EXCLUSIONS, EXTENSIONS, INFO, KINDS, Audit, SourceAlbum
 from .strict_json import canonical
+from .working import JsonRows
 
 
 def timestamp() -> str:
@@ -27,7 +30,7 @@ def source_key(value: dict[str, Any]) -> tuple[Any, ...]:
     return value["series"], value["input"], value["path"], optional(value["entry"])
 
 
-def finding_key(value: dict[str, Any]) -> tuple[Any, ...]:
+def finding_key(value: Mapping[str, Any]) -> tuple[Any, ...]:
     album = value["album"]
     album_key = (
         (0,)
@@ -73,7 +76,9 @@ def build(
     *,
     requests: int,
     pages: int,
+    stream_observations: bool = False,
 ) -> dict[str, Any]:
+    """Build an eager report by default; streaming mode defers both large row arrays."""
     limitations = sorted({canonical(g): g for g in audit.limitations}.values(), key=limitation_key)
     album_sources = {e.source.key(): a for a in albums for e in a.metadata}
     album_ids = {album_id: a for a in albums for album_id in a.ids}
@@ -103,13 +108,26 @@ def build(
                 "stage": gap["stage"],
             }
         )
-    findings = sorted({canonical(f): f for f in audit.findings}.values(), key=finding_key)
+    # Equal findings have equal sort keys. Deduplicate within each group so canonical
+    # strings live for only one group, rather than for the entire finding inventory.
+    findings: list[Mapping[str, Any]] = []
+    for _, group in groupby(sorted(audit.findings, key=finding_key), key=finding_key):
+        seen: set[str] = set()
+        for finding in group:
+            signature = canonical(dict(finding))
+            if signature not in seen:
+                seen.add(signature)
+                findings.append(finding)
     counted = Counter(f["kind"] for f in findings)
     summary = {
         "by_kind": {k: counted[k] for k in KINDS},
         "issues": sum(counted[k] for k in KINDS if k not in INFO),
         "info": sum(counted[k] for k in INFO),
     }
+    observations = JsonRows(
+        lambda: (e.json() for e in sorted(audit.entries, key=lambda e: e.source.key()))
+    )
+    finding_rows = JsonRows(lambda: (dict(f) for f in findings))
     return {
         "schema_version": 1,
         "run": {
@@ -140,9 +158,35 @@ def build(
             "limitations": limitations,
         },
         "summary": summary,
-        "observations": [e.json() for e in sorted(audit.entries, key=lambda e: e.source.key())],
-        "findings": findings,
+        "observations": observations if stream_observations else list(observations),
+        "findings": finding_rows if stream_observations else list(finding_rows),
     }
+
+
+def chunks(report: dict[str, Any]) -> Iterator[str]:
+    """Match json.dumps(indent=2) while allowing lazy top-level row arrays."""
+    encoder = json.JSONEncoder(sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)
+    if not report:
+        yield "{}\n"
+        return
+    yield "{\n"
+    for index, (key, value) in enumerate(sorted(report.items())):
+        if index:
+            yield ",\n"
+        yield "  " + encoder.encode(key) + ": "
+        if isinstance(value, JsonRows):
+            yield "["
+            populated = False
+            for row in value:
+                yield ",\n    " if populated else "\n    "
+                populated = True
+                for chunk in encoder.iterencode(row):
+                    yield chunk.replace("\n", "\n    ")
+            yield "\n  ]" if populated else "]"
+        else:
+            for chunk in encoder.iterencode(value):
+                yield chunk.replace("\n", "\n  ")
+    yield "\n}\n"
 
 
 def save(report: dict[str, Any], destination: Path) -> None:
@@ -160,8 +204,7 @@ def save(report: dict[str, Any], destination: Path) -> None:
             delete=False,
         ) as stream:
             name = stream.name
-            json.dump(report, stream, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)
-            stream.write("\n")
+            stream.writelines(chunks(report))
             stream.flush()
             os.fsync(stream.fileno())
         os.link(name, destination)

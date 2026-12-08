@@ -78,7 +78,16 @@ def main(argv: list[str] | None = None) -> int:
         audit.gap("internal_error", audit.stage)
     audit.time_ok()
     report: dict[str, Any] = redact(
-        build(audit, config, started, source, requests=api.requests, pages=api.pages), config.key
+        build(
+            audit,
+            config,
+            started,
+            source,
+            requests=api.requests,
+            pages=api.pages,
+            stream_observations=True,
+        ),
+        config.key,
     )
     try:
         save(report, config.out)

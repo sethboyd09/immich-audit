@@ -11,7 +11,7 @@ from pathlib import Path, PurePosixPath
 from typing import IO
 
 from .config import Input
-from .model import EXTENSIONS, Audit, Entry, Source
+from .model import EXTENSIONS, Audit, Checks, Entry, Source
 from .strict_json import JSON_BYTES, InvalidJSON, JSONLimit, loads
 
 MEMBER_BYTES = 128 * 1024**3
@@ -100,7 +100,7 @@ def read_entry(audit: Audit, entry: Entry, stream: IO[bytes]) -> None:
     if media:
         entry.source = replace(entry.source, sha1=digest.hexdigest())
         entry.role, entry.status = "media", "processed"
-        entry.checks = dict.fromkeys(entry.checks, "unavailable")
+        entry.checks = Checks("unavailable")
         audit.media_hashed += 1
     elif json_file:
         try:
@@ -115,13 +115,29 @@ def read_entry(audit: Audit, entry: Entry, stream: IO[bytes]) -> None:
             return
         if "photoTakenTime" in value or "url" in value:
             entry.role, entry.status = "photo_sidecar", "unresolved"
+            entry.data = {
+                key: value[key]
+                for key in (
+                    "title",
+                    "trashed",
+                    "description",
+                    "favorited",
+                    "archived",
+                    "photoTakenTime",
+                    "geoData",
+                    "geoDataExif",
+                )
+                if key in value
+            }
         elif isinstance(value.get("albumData"), dict) or (
             isinstance(value.get("title"), str) and bool(value["title"])
         ):
             entry.role, entry.status = "album_sidecar", "processed"
+            data = value.get("albumData", value)
+            title = data.get("title") if isinstance(data, dict) else None
+            entry.data = {"title": title if isinstance(title, str) else None}
         else:
             return
-        entry.data = value
         audit.sidecars_parsed += 1
 
 

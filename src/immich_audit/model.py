@@ -1,11 +1,19 @@
 from __future__ import annotations
 
+import hashlib
 import time
-from collections.abc import Iterable
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Iterator, Mapping, MutableMapping, Set
+from dataclasses import InitVar, dataclass, field
+from types import MappingProxyType
 from typing import Any
 
+from .strict_json import canonical
+
 FIELDS = ("capture_time", "gps", "description", "favorite", "archived")
+CHECK_FIELDS = (*FIELDS, "albums")
+CHECK_STATES = ("not_applicable", "unavailable", "blocked", "equal", "differs")
+EMPTY_DATA: Mapping[str, Any] = MappingProxyType({})
+EMPTY_FIELDS: frozenset[str] = frozenset()
 EXTENSIONS = tuple(
     sorted(
         ".jpg .jpeg .png .gif .webp .heic .heif .avif .tif .tiff .bmp .dng "
@@ -52,7 +60,41 @@ INFO = {
 }
 
 
-@dataclass(frozen=True)
+class Checks(MutableMapping[str, str]):
+    """Six fixed check fields, using three bits per state instead of a dict."""
+
+    __slots__ = ("_bits",)
+
+    def __init__(self, state: str = "not_applicable") -> None:
+        code = CHECK_STATES.index(state)
+        self._bits = sum(code << (3 * i) for i in range(len(CHECK_FIELDS)))
+
+    def __getitem__(self, key: str) -> str:
+        try:
+            index = CHECK_FIELDS.index(key)
+        except ValueError:
+            raise KeyError(key) from None
+        return CHECK_STATES[(self._bits >> (3 * index)) & 7]
+
+    def __setitem__(self, key: str, value: str) -> None:
+        try:
+            index = CHECK_FIELDS.index(key)
+        except ValueError:
+            raise KeyError(key) from None
+        shift = 3 * index
+        self._bits = (self._bits & ~(7 << shift)) | (CHECK_STATES.index(value) << shift)
+
+    def __delitem__(self, key: str) -> None:
+        raise TypeError("check fields cannot be removed")
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(CHECK_FIELDS)
+
+    def __len__(self) -> int:
+        return len(CHECK_FIELDS)
+
+
+@dataclass(frozen=True, slots=True)
 class Source:
     series: str
     input: str
@@ -73,30 +115,25 @@ class Source:
         }
 
 
-@dataclass
+@dataclass(slots=True)
 class Entry:
     source: Source
     role: str = "ignored"
     status: str = "ignored"
-    data: dict[str, Any] = field(default_factory=dict)
+    data: Mapping[str, Any] = field(default_factory=lambda: EMPTY_DATA)
     expected: dict[str, Any] = field(default_factory=dict)
     association_timestamp: int | None = None
-    candidate_fields: set[str] = field(default_factory=set)
-    blocked: set[str] = field(default_factory=set)
+    candidate_fields: Set[str] = EMPTY_FIELDS
+    blocked: Set[str] = EMPTY_FIELDS
     sidecars: list[Entry] = field(default_factory=list)
     associated: list[Entry] = field(default_factory=list)
     candidate: bool = False
     ambiguous: bool = False
     used: bool = False
-    conflicts: set[str] = field(default_factory=set)
-    resolved: set[str] = field(default_factory=set)
+    conflicts: Set[str] = EMPTY_FIELDS
+    resolved: Set[str] = EMPTY_FIELDS
     matches: list[Asset] = field(default_factory=list)
-    checks: dict[str, str] = field(
-        default_factory=lambda: {
-            **dict.fromkeys(FIELDS, "not_applicable"),
-            "albums": "not_applicable",
-        }
-    )
+    checks: MutableMapping[str, str] = field(default_factory=Checks)
 
     @property
     def directory(self) -> tuple[str, str]:
@@ -113,21 +150,27 @@ class Entry:
             "status": self.status,
             "matches": [a.json() for a in sorted(self.matches, key=lambda a: a.id)],
             "sidecars": sources(s.source for s in self.sidecars),
-            "checks": self.checks,
+            "checks": dict(self.checks),
         }
 
 
-@dataclass
+@dataclass(slots=True)
 class Asset:
     id: str
     owner: str
     name: str
     sha1: str
     live: str | None
-    raw: dict[str, Any]
+    raw: InitVar[dict[str, Any]]
     actual: dict[str, Any]
     changed: bool = False
-    invalid_fields: set[str] = field(default_factory=set)
+    invalid_fields: Set[str] = EMPTY_FIELDS
+    signature: bytes = field(init=False, repr=False)
+
+    def __post_init__(self, raw: dict[str, Any]) -> None:
+        # Compare all raw fields, including differences hidden by metadata normalization.
+        # Retaining the canonical string costs hundreds of bytes per inventory record.
+        self.signature = hashlib.sha256(canonical(raw).encode("utf-8")).digest()
 
     def json(self) -> dict[str, Any]:
         return {
@@ -139,7 +182,7 @@ class Asset:
         }
 
 
-@dataclass
+@dataclass(slots=True)
 class SourceAlbum:
     series: str
     path: str
@@ -163,14 +206,59 @@ def sources(values: Iterable[Source]) -> list[dict[str, Any]]:
     return [unique[k].json() for k in sorted(unique)]
 
 
-@dataclass
+FINDING_FIELDS = (
+    "kind",
+    "confidence",
+    "takeout",
+    "immich",
+    "album",
+    "field",
+    "expected",
+    "actual",
+    "reason",
+    "stage",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Finding(Mapping[str, Any]):
+    """Keep immutable source records until a report/cache row needs JSON objects."""
+
+    kind: str
+    confidence: str
+    takeout: tuple[Source, ...]
+    immich: tuple[dict[str, Any], ...]
+    album: dict[str, Any] | None
+    field: str | None
+    expected: Any
+    actual: Any
+    reason: str | None
+    stage: str | None
+
+    def __getitem__(self, key: str) -> Any:
+        if key == "takeout":
+            return sources(self.takeout)
+        if key == "immich":
+            return list(self.immich)
+        if key not in FINDING_FIELDS:
+            raise KeyError(key)
+        return getattr(self, key)
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(FINDING_FIELDS)
+
+    def __len__(self) -> int:
+        return len(FINDING_FIELDS)
+
+
+@dataclass(slots=True)
 class Audit:
     inputs_total: int
     started: float = field(default_factory=time.monotonic)
     stage: str = "preflight"
     entries: list[Entry] = field(default_factory=list)
     assets: dict[str, Asset] = field(default_factory=dict)
-    findings: list[dict[str, Any]] = field(default_factory=list)
+    findings: list[Mapping[str, Any]] = field(default_factory=list)
     limitations: list[dict[str, Any]] = field(default_factory=list)
     entries_total: int = 0
     media_hashed: int = 0
@@ -198,18 +286,18 @@ class Audit:
         stage: str | None = None,
     ) -> None:
         self.findings.append(
-            {
-                "kind": kind,
-                "confidence": confidence,
-                "takeout": sources(e.source for e in refs or []),
-                "immich": [a.json() for a in sorted(assets or [], key=lambda a: a.id)],
-                "album": album.json() if album else None,
-                "field": field_name,
-                "expected": expected,
-                "actual": actual,
-                "reason": reason,
-                "stage": stage,
-            }
+            Finding(
+                kind,
+                confidence,
+                tuple(e.source for e in refs or []),
+                tuple(a.json() for a in sorted(assets or [], key=lambda a: a.id)),
+                album.json() if album else None,
+                field_name,
+                expected,
+                actual,
+                reason,
+                stage,
+            )
         )
 
     def gap(
@@ -238,7 +326,7 @@ class Audit:
             entry.status = "invalid"
         else:
             entry.status = "unresolved"
-            entry.blocked.add(field_name)
+            entry.blocked |= {field_name}
         self.finding("invalid_input", [entry], reason=reason, field_name=field_name)
         code = "limit_exceeded" if reason == "limit_exceeded" else "invalid_input"
         self.gap(code, "input", source=entry.source, field_name=field_name)

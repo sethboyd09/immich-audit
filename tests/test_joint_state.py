@@ -178,10 +178,11 @@ def test_scope_transition_during_membership_blocks_original(updates: dict[str, A
     try:
         assert api.traverse() == ({"a"}, True)
         original = audit.assets["a"]
+        signature = original.signature
         audit.assets_complete = True
         assert api.traverse("al") == (set(), False)
         assert audit.assets["a"] is original and original.changed
-        assert original.owner == "owner" and original.raw["visibility"] == "timeline"
+        assert original.owner == "owner" and original.signature == signature
         assert not audit.assets_complete
         media = medium("album/a.jpg")
         media.expected = {"favorite": True}
