@@ -21357,7 +21357,7 @@
     },
     {
       "args": [],
-      "description": "Only Immich 3.4.x is accepted; later patch releases warn about tested 3.4.2.",
+      "description": "Immich 3.2.x, 3.3.x and 3.4.x are accepted; untested patches warn.",
       "expect": {
         "by_kind": {
           "album_membership_missing": 0,
@@ -21397,7 +21397,7 @@
         "observations": [],
         "stdout_text": null
       },
-      "id": "unsupported_3_3_0",
+      "id": "unsupported_3_1_0",
       "server": {
         "albums": [],
         "assets": [
@@ -21425,7 +21425,7 @@
         "user_id": "u-owner",
         "version": {
           "major": 3,
-          "minor": 3,
+          "minor": 1,
           "patch": 0
         }
       },
@@ -21438,7 +21438,7 @@
     },
     {
       "args": [],
-      "description": "Only Immich 3.4.x is accepted; later patch releases warn about tested 3.4.2.",
+      "description": "Immich 3.2.x, 3.3.x and 3.4.x are accepted; untested patches warn.",
       "expect": {
         "by_kind": {
           "album_membership_missing": 0,
@@ -21519,7 +21519,167 @@
     },
     {
       "args": [],
-      "description": "Only Immich 3.4.x is accepted; later patch releases warn about tested 3.4.2.",
+      "description": "Immich 3.2.x, 3.3.x and 3.4.x are accepted; untested patches warn.",
+      "expect": {
+        "by_kind": {
+          "album_membership_missing": 0,
+          "album_missing": 0,
+          "ambiguous": 0,
+          "intentional_exclusion": 0,
+          "invalid_input": 0,
+          "media_without_sidecar": 0,
+          "metadata_differs": 0,
+          "missing": 0,
+          "not_inspected": 0,
+          "related_copy": 0,
+          "server_duplicate": 0,
+          "sidecar_orphan": 0,
+          "source_conflict": 0,
+          "takeout_duplicate": 0
+        },
+        "complete": true,
+        "exit": 0,
+        "findings": [],
+        "limitations": [],
+        "observations": [
+          {
+            "checks": {
+              "albums": "unavailable",
+              "archived": "equal",
+              "capture_time": "equal",
+              "description": "equal",
+              "favorite": "equal",
+              "gps": "equal"
+            },
+            "path": "Takeout/Google Photos/Photos from 2019/a.jpg",
+            "role": "media",
+            "status": "processed"
+          }
+        ],
+        "stdout_text": null
+      },
+      "id": "accepted_3_2_4",
+      "server": {
+        "albums": [],
+        "assets": [
+          {
+            "description": "hello",
+            "file_created_at": "2019-05-04T10:20:30.000Z",
+            "id": "a-1",
+            "is_favorite": false,
+            "is_trashed": false,
+            "latitude": 40.5,
+            "live_photo_video_id": null,
+            "longitude": -3.25,
+            "media": "Takeout/Google Photos/Photos from 2019/a.jpg",
+            "original_file_name": "a.jpg",
+            "owner_id": "u-owner",
+            "visibility": "timeline"
+          }
+        ],
+        "faults": [],
+        "key_permissions": [
+          "asset.read",
+          "album.read",
+          "user.read"
+        ],
+        "user_id": "u-owner",
+        "version": {
+          "major": 3,
+          "minor": 2,
+          "patch": 4
+        }
+      },
+      "takeout": [
+        {
+          "input": "part1.zip",
+          "series": "s1"
+        }
+      ]
+    },
+    {
+      "args": [],
+      "description": "Immich 3.2.x, 3.3.x and 3.4.x are accepted; untested patches warn.",
+      "expect": {
+        "by_kind": {
+          "album_membership_missing": 0,
+          "album_missing": 0,
+          "ambiguous": 0,
+          "intentional_exclusion": 0,
+          "invalid_input": 0,
+          "media_without_sidecar": 0,
+          "metadata_differs": 0,
+          "missing": 0,
+          "not_inspected": 0,
+          "related_copy": 0,
+          "server_duplicate": 0,
+          "sidecar_orphan": 0,
+          "source_conflict": 0,
+          "takeout_duplicate": 0
+        },
+        "complete": true,
+        "exit": 0,
+        "findings": [],
+        "limitations": [],
+        "observations": [
+          {
+            "checks": {
+              "albums": "unavailable",
+              "archived": "equal",
+              "capture_time": "equal",
+              "description": "equal",
+              "favorite": "equal",
+              "gps": "equal"
+            },
+            "path": "Takeout/Google Photos/Photos from 2019/a.jpg",
+            "role": "media",
+            "status": "processed"
+          }
+        ],
+        "stdout_text": null
+      },
+      "id": "accepted_3_3_0",
+      "server": {
+        "albums": [],
+        "assets": [
+          {
+            "description": "hello",
+            "file_created_at": "2019-05-04T10:20:30.000Z",
+            "id": "a-1",
+            "is_favorite": false,
+            "is_trashed": false,
+            "latitude": 40.5,
+            "live_photo_video_id": null,
+            "longitude": -3.25,
+            "media": "Takeout/Google Photos/Photos from 2019/a.jpg",
+            "original_file_name": "a.jpg",
+            "owner_id": "u-owner",
+            "visibility": "timeline"
+          }
+        ],
+        "faults": [],
+        "key_permissions": [
+          "asset.read",
+          "album.read",
+          "user.read"
+        ],
+        "user_id": "u-owner",
+        "version": {
+          "major": 3,
+          "minor": 3,
+          "patch": 0
+        }
+      },
+      "takeout": [
+        {
+          "input": "part1.zip",
+          "series": "s1"
+        }
+      ]
+    },
+    {
+      "args": [],
+      "description": "Immich 3.2.x, 3.3.x and 3.4.x are accepted; untested patches warn.",
       "expect": {
         "by_kind": {
           "album_membership_missing": 0,
@@ -22338,6 +22498,72 @@
         },
         {
           "input": "part1.zip",
+          "series": "s1"
+        }
+      ]
+    },
+    {
+      "args": [],
+      "description": "A folder holding Takeout ZIPs is refused; each ZIP needs its own --takeout.",
+      "expect": {
+        "by_kind": {
+          "album_membership_missing": 0,
+          "album_missing": 0,
+          "ambiguous": 0,
+          "intentional_exclusion": 0,
+          "invalid_input": 0,
+          "media_without_sidecar": 0,
+          "metadata_differs": 0,
+          "missing": 0,
+          "not_inspected": 0,
+          "related_copy": 0,
+          "server_duplicate": 0,
+          "sidecar_orphan": 0,
+          "source_conflict": 0,
+          "takeout_duplicate": 0
+        },
+        "complete": false,
+        "exit": 3,
+        "findings": [],
+        "limitations": [],
+        "observations": [],
+        "stdout_text": null
+      },
+      "id": "folder_of_zips",
+      "server": {
+        "albums": [],
+        "assets": [
+          {
+            "description": "hello",
+            "file_created_at": "2019-05-04T10:20:30.000Z",
+            "id": "a-1",
+            "is_favorite": false,
+            "is_trashed": false,
+            "latitude": 40.5,
+            "live_photo_video_id": null,
+            "longitude": -3.25,
+            "media": "Takeout/Google Photos/Photos from 2019/a.jpg",
+            "original_file_name": "a.jpg",
+            "owner_id": "u-owner",
+            "visibility": "timeline"
+          }
+        ],
+        "faults": [],
+        "key_permissions": [
+          "asset.read",
+          "album.read",
+          "user.read"
+        ],
+        "user_id": "u-owner",
+        "version": {
+          "major": 3,
+          "minor": 4,
+          "patch": 2
+        }
+      },
+      "takeout": [
+        {
+          "input": "folder",
           "series": "s1"
         }
       ]

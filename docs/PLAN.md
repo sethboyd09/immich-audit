@@ -4,7 +4,7 @@ Claude (Anthropic) drafted this plan; Codex (OpenAI) reviewed and amended it on 
 
 ## Version and evidence
 
-The version 1 compatibility target is Immich 3.4.x, with 3.4.2 as the tested release. Support is a release gate, not a claim that acceptance testing has already passed. Accept later 3.4 patch releases (Immich keeps the API stable within a minor release) and print the tested version in a warning. Reject every other version with exit 4 until its adapter and populated-server tests pass. There is no 3.2+ or 4.0 release-candidate promise; 4.0 support is the first planned follow-up after its stable release.
+The compatibility target is the three latest Immich release lines, 3.2.x, 3.3.x and 3.4.x, live-tested on 3.2.4, 3.3.6 and 3.4.2 (originally 3.4.x only; extended 2026-12-07, see `contract/RULINGS.md`). Accept other patch releases of those lines and warn with that line's tested version. Reject every other version with exit 4 until its adapter and populated-server tests pass. 4.0 support is the first planned follow-up after its stable release.
 
 Claude's home-server checks on 2026-12-07 established:
 

@@ -833,13 +833,15 @@ def cases() -> list[Case]:
     c.server["key_permissions"] = ["asset.read", "album.read"]
     gap(c, "access_denied", "preflight", exit_code=4)
     for case_id, version in [
-        ("unsupported_3_3_0", (3, 3, 0)),
+        ("unsupported_3_1_0", (3, 1, 0)),
         ("unsupported_4_0_0", (4, 0, 0)),
+        ("accepted_3_2_4", (3, 2, 4)),
+        ("accepted_3_3_0", (3, 3, 0)),
         ("accepted_3_4_5", (3, 4, 5)),
     ]:
-        c = add(basic(case_id, "Only Immich 3.4.x is accepted; later patch releases warn about tested 3.4.2."))
+        c = add(basic(case_id, "Immich 3.2.x, 3.3.x and 3.4.x are accepted; untested patches warn."))
         c.server["version"] = dict(zip(("major", "minor", "patch"), version, strict=True))
-        if version[1] != 4 or version[0] != 3:
+        if version[0] != 3 or version[1] not in (2, 3, 4):
             gap(c, "unsupported_version", "preflight", exit_code=4)
     c = add(
         basic(
@@ -882,6 +884,12 @@ def cases() -> list[Case]:
     c.expect = expectation(3, False)
     c = add(basic("usage_duplicate_input", "Repeated input roots are usage errors, even in the same series."))
     c.takeout.append(copy.deepcopy(c.takeout[0]))
+    c.expect = expectation(3, False)
+    c = add(basic("folder_of_zips", "A folder holding Takeout ZIPs is refused; each ZIP needs its own --takeout."))
+    # An empty ZIP is enough: the refusal depends only on the top-level .zip name.
+    c.inputs = {"folder": [("takeout-20190504T102030Z-001.zip", bytes([0x50, 0x4B, 0x05, 0x06]) + bytes(18))]}
+    c.folder_inputs = {"folder"}
+    c.takeout = [{"series": "s1", "input": "folder"}]
     c.expect = expectation(3, False)
     c = add(basic("usage_existing_report", "Never overwrite an existing report; no new report, exit 3."))
     c.precreate_out = True

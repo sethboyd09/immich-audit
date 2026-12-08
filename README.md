@@ -31,12 +31,23 @@ directly, without unzipping them.
 changes or deletes anything in Immich, and it never extracts your photos to disk.
 Your API key is never written to the report.
 
+## Supported Immich versions
+
+| Immich | Status |
+|---|---|
+| 3.4.x | Supported, live-tested on 3.4.2 |
+| 3.3.x | Supported, live-tested on 3.3.6 |
+| 3.2.x | Supported, live-tested on 3.2.4 |
+| older, or 4.x | Refused with exit code 4 (never guessed) |
+
 ## Install
 
-Requires Python 3.12 or later.
+**Step-by-step guide, with or without Claude: [docs/INSTALL.md](docs/INSTALL.md).**
+
+Quick version, with Python 3.12 or later and [pipx](https://pipx.pypa.io):
 
 ```console
-pipx install git+https://github.com/sethboyd09/immich-audit
+pipx install https://github.com/sethboyd09/immich-audit/archive/refs/heads/main.zip
 ```
 
 or, from a clone, `pip install .`. For development, `pip install -e '.[dev]'`.
@@ -65,12 +76,13 @@ Set `IMMICH_API_KEY` in your environment. With no value, an interactive terminal
 gets a hidden prompt. There is no credential argument. Keys shorter than eight
 characters are refused as invalid configuration. The key needs `asset.read`,
 `album.read`, and `user.read`; `all` also satisfies preflight. The adapter accepts
-Immich 3.4.x and warns when the patch differs from the contract's tested 3.4.2.
-It has been tested against a live Immich 3.4.2 server.
+Immich 3.2.x, 3.3.x and 3.4.x, live-tested on 3.2.4, 3.3.6 and 3.4.2; other
+versions are refused.
 
 ## Inputs and scope
 
-Assign one series to all parts of one export, and different series to separate
+Pass each Takeout ZIP with its own `--takeout`; a folder that holds ZIP files is
+refused, because the tool would otherwise skip the ZIPs. Assign one series to all parts of one export, and different series to separate
 exports. Inputs may be directories or independent ZIP parts. The CLI reads and
 hashes media without extracting or retaining it. It follows the contract's
 method, endpoint and search-shape allowlist, verifies TLS and disables redirects.
@@ -142,8 +154,8 @@ albums. This tool checks the result independently of the importer.
 Immich date differs from the Takeout JSON `photoTakenTime` is listed with both
 values.
 
-**Which Immich versions work?** Immich 3.4.x (tested on 3.4.2). Other versions are
-refused rather than guessed at.
+**Which Immich versions work?** Immich 3.2.x, 3.3.x and 3.4.x, live-tested on
+3.2.4, 3.3.6 and 3.4.2; other versions are refused.
 
 ## How it was built
 
