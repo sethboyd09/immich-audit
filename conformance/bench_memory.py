@@ -26,7 +26,7 @@ KEY = "bench-key-0123456789abcdefghijklmnopqrstuvwxyz"
 
 
 class Counters(ctypes.Structure):
-    _fields_ = [  # noqa: RUF012 - ctypes layout
+    _fields_ = [
         ("cb", wintypes.DWORD),
         ("PageFaultCount", wintypes.DWORD),
         ("PeakWorkingSetSize", ctypes.c_size_t),
@@ -121,7 +121,7 @@ def main() -> int:
     }
     with FakeImmich(server, KEY, args.work) as fake:
         started = time.monotonic()
-        process = subprocess.Popen(  # noqa: S603 - fixed argv from the operator
+        process = subprocess.Popen(
             [
                 *real_interpreter(Path(args.python)),
                 "scan",
@@ -139,7 +139,7 @@ def main() -> int:
         )
         _, err = process.communicate(timeout=3600)
         elapsed = time.monotonic() - started
-        peak = peak_bytes(int(process._handle))  # type: ignore[attr-defined]  # noqa: SLF001
+        peak = peak_bytes(int(process._handle))  # type: ignore[attr-defined]
     result = {
         "entries": args.entries * 2,
         "server_assets": len(assets),

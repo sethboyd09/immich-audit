@@ -17,12 +17,15 @@ reparse points are not rejected solely for being reparse points. Ignored regular
 extensions are never opened. Advertised oversize members are rejected before
 opening, actual reads remain bounded, and JSON depth is checked before decoding.
 Entry, byte,
-request, page and elapsed-time limits produce incomplete coverage. ZIP central
-directories and processing inventories still consume memory; this build makes
-no measured hostile-input memory guarantee. SQLite stores working snapshots;
-it does not bound the in-memory inventory in v1.
+request, page and elapsed-time limits produce incomplete coverage. Memory grows
+with the number of entries (measured 508 MiB peak at 250,000 entries; see README),
+not with media size. There is no memory guarantee for hostile inputs.
 
-Use synthetic reproductions when reporting defects. Remove API keys, private
-paths, captions and coordinates from shared material. A private reporting contact
-and the release license require the Owner's decision before publication. Keep
-reports and working caches under local access controls appropriate to their data.
+## Reporting a vulnerability
+
+Report security problems privately through GitHub: the repository's **Security**
+tab, then **Report a vulnerability**. Do not open a public issue for them.
+
+Use synthetic reproductions. Remove API keys, private paths, captions and
+coordinates from anything you share. Keep reports and working caches under local
+access controls appropriate to their data.

@@ -1,13 +1,28 @@
-# immich-audit, joint build
+# immich-audit
 
-Joint integration by Codex (OpenAI) and Claude (Anthropic), based on Codex's
-version B with the reviewed improvements from Claude's version A. The frozen
-contract and subsequent rulings are in `docs/PLAN.md` and `docs/contract/`;
-the integration decisions and verification handoff are in
-`docs/reviews/JOINT_NOTES.md`.
+Check that a Google Photos Takeout made it into [Immich](https://immich.app) intact.
 
-Requires Python 3.12 or later. Install this directory with `pip install .` or
-`pipx install .`. For development, use `pip install -e '.[dev]'`.
+`immich-audit` reads your Takeout ZIPs or folders, hashes every photo and video, and
+compares them with your Immich library through its API. It reports what is missing,
+which metadata differs (capture time, GPS, description, favorite, archived), which
+albums or album memberships did not carry over, and anything it could not check.
+It is strictly read-only: it never uploads, changes or deletes anything, and it
+never extracts your media to disk.
+
+## Install
+
+Requires Python 3.12 or later.
+
+```console
+pipx install git+https://github.com/<owner>/immich-audit
+```
+
+or, from a clone, `pip install .`. For development, `pip install -e '.[dev]'`.
+
+## Use
+
+Create an Immich API key with `asset.read`, `album.read` and `user.read`
+(a key with `all` also works), then:
 
 ```console
 immich-audit scan --takeout export1=/photos/part1.zip --takeout export1=/photos/part2.zip --server https://immich.example --out audit.json --text
@@ -19,8 +34,9 @@ gets a hidden prompt. There is no credential argument. Keys shorter than eight
 characters are refused as invalid configuration. The key needs `asset.read`,
 `album.read`, and `user.read`; `all` also satisfies preflight. The adapter accepts
 Immich 3.4.x and warns when the patch differs from the contract's tested 3.4.2.
-The joint build's populated-server acceptance test is pending; the frozen A/B
-results recorded in `docs/reviews/COMPARISON.md` apply to those builds.
+It has been tested against a live Immich 3.4.2 server.
+
+## Inputs and scope
 
 Assign one series to all parts of one export, and different series to separate
 exports. Inputs may be directories or independent ZIP parts. The CLI reads and
@@ -34,6 +50,8 @@ hidden and stacked assets, and owned albums. Its seven fixed exclusions are in
 Legacy external-library path checksums cannot prove global absence. The server
 inventory is not a snapshot; use a quiet library. Concurrent changes that do not
 appear in repeated reads can remain undetected.
+
+## Metadata and albums
 
 The default profile compares supplied valid metadata only. `immich-go` applies
 the limited v0.32.0 mapping defined by the contract, including explicit source
@@ -54,11 +72,15 @@ be read normally. Album absence findings require a successful, stable final
 album listing. Observed owner, trash or lock transitions block affected checks
 while retaining the first inventory record.
 
+## Reports and privacy
+
 Reports contain private paths, captions and locations. They stay local, are saved
 atomically, and never replace an existing destination. A cache is a SQLite working
 file; every run rebuilds its inventory and rehashes inputs. Cache paths and report
 paths must be outside directory inputs and distinct from all input files and
 each other. Without `--cache`, temporary working files are removed on normal exit.
+
+## Exit codes
 
 Exit codes, in precedence order:
 
@@ -73,6 +95,14 @@ Exit codes, in precedence order:
 By default stdout is empty. `--text` writes one summary line after the report is
 saved. Completion never authorizes deleting originals, and a discrepancy does
 not establish that an importer caused it.
+
+## How it was built
+
+Codex (OpenAI) and Claude (Anthropic) each wrote an independent version against a
+shared frozen contract (`docs/PLAN.md`, `docs/contract/`), reviewed each other's
+code (`docs/reviews/`), and merged the better parts into this build. The
+`conformance/` suite of 133 generated Takeout and fake-server cases checks any
+build of the CLI.
 
 The source is divided into input reading, association, metadata rules, the Immich
 adapter, albums, comparison, working storage, report generation and the CLI.
