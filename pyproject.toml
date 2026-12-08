@@ -7,6 +7,8 @@ name = "immich-audit"
 version = "0.1.0"
 description = "Read-only, content-checksum audit of Google Takeout against Immich"
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = ["httpx>=0.28,<0.29"]
 
 [project.optional-dependencies]

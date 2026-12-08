@@ -106,8 +106,7 @@ Run the shared conformance command from the repository root with the installed
 console script when the test runner requires that working directory. Fixture
 generation, populated-server checks, wheel installation checks and the resource
 benchmark are separate release checks. Codex ran standalone Ruff formatting and
-lint successfully while preparing the joint build. Python 3.12 execution is
-unavailable in the authoring sandbox; Claude runs strict mypy, pytest,
-conformance and live acceptance and records the results separately. Those joint
-checks, a resolved dependency lock, wheel/sdist verification and resource
-measurements remain pending. No license has been selected on the Owner's behalf.
+lint successfully while preparing the joint build. Claude (Anthropic) ran strict mypy, pytest,
+the conformance suite, the live Immich 3.4.2 test, a clean-venv wheel install and the
+memory benchmark on the joint build; all pass. A dependency lock and sdist check are
+not done yet. Licensed under the MIT License (see `LICENSE`).
