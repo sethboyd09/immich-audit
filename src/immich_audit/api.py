@@ -22,6 +22,7 @@ RETRY_STATUSES = {429, 502, 503, 504}
 HTTP_BYTES = 64 * 1024**2
 PAGE_LIMIT = 100_000
 OPERATION_SECONDS = 120.0
+TESTED_PATCHES = {2: 4, 3: 6, 4: 2}
 
 
 class APIError(ValueError):
@@ -236,11 +237,15 @@ class API:
                 raise APIError("invalid_response")
             if prerelease:
                 self.audit.version += "-" + prerelease
-            if version["major"] != 3 or version["minor"] != 4 or prerelease:
+            if version["major"] != 3 or version["minor"] not in TESTED_PATCHES or prerelease:
                 self.audit.denied = True
                 raise APIError("unsupported_version")
-            if version["patch"] != 2:
-                print("Warning: Immich adapter tested on 3.4.2.", file=sys.stderr)
+            tested_patch = TESTED_PATCHES[version["minor"]]
+            if version["patch"] != tested_patch:
+                print(
+                    f"Warning: Immich adapter tested on 3.{version['minor']}.{tested_patch}.",
+                    file=sys.stderr,
+                )
             key = self.request("GET", "/api-keys/me")
             permissions = key.get("permissions") if isinstance(key, dict) else None
             if not isinstance(permissions, list) or any(

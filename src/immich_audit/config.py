@@ -17,7 +17,9 @@ from . import __version__
 
 
 class UsageError(ValueError):
-    pass
+    def __init__(self, message: str, *, guidance: str | None = None) -> None:
+        super().__init__(guidance or message)
+        self.guidance = guidance
 
 
 class Parser(argparse.ArgumentParser):
@@ -112,6 +114,17 @@ def parse(argv: list[str] | None = None) -> Config:
         path = Path(os.path.abspath(raw))
         if not path.exists() and not path.is_symlink():
             raise UsageError("input does not exist")
+        if path.is_dir() and any(
+            child.suffix.lower() == ".zip" and child.is_file() for child in path.iterdir()
+        ):
+            raise UsageError(
+                "takeout directory contains ZIP files",
+                guidance=(
+                    "Takeout directory contains ZIP files. Pass each ZIP with its own "
+                    "--takeout using the same series label "
+                    "(for example, --takeout e=takeout-001.zip --takeout e=takeout-002.zip)."
+                ),
+            )
         root = path.resolve()
         if any(contains(other, root) or contains(root, other) for other in resolved):
             raise UsageError("overlapping inputs")

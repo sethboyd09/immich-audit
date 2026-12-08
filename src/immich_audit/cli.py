@@ -53,7 +53,10 @@ def scan(config: Config, audit: Audit, api: API, cache: Working) -> list[SourceA
 def main(argv: list[str] | None = None) -> int:
     try:
         config = parse(argv)
-    except (UsageError, OSError, EOFError):
+    except UsageError as exc:
+        print(exc.guidance or "Invalid configuration or unavailable output/cache.", file=sys.stderr)
+        return 3
+    except (OSError, EOFError):
         print("Invalid configuration or unavailable output/cache.", file=sys.stderr)
         return 3
     audit = Audit(len(config.inputs))

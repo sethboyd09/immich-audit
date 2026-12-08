@@ -165,6 +165,81 @@ def test_preflight_order_and_permission_gate() -> None:
         api.close()
 
 
+@pytest.mark.parametrize(
+    ("minor", "patch", "warning"),
+    [
+        (2, 4, ""),
+        (3, 6, ""),
+        (4, 2, ""),
+        (2, 0, "Warning: Immich adapter tested on 3.2.4.\n"),
+        (3, 9, "Warning: Immich adapter tested on 3.3.6.\n"),
+    ],
+)
+def test_preflight_supported_versions(
+    minor: int, patch: int, warning: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    paths: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        responses = {
+            "/api/server/version": {"major": 3, "minor": minor, "patch": patch},
+            "/api/api-keys/me": {"permissions": ["asset.read", "album.read", "user.read"]},
+            "/api/users/me": {"id": "owner"},
+        }
+        return httpx.Response(200, json=responses[request.url.path])
+
+    audit = Audit(1)
+    api = API("https://example.invalid", KEY, audit, httpx.MockTransport(handle))
+    try:
+        assert api.preflight()
+        assert audit.preflight_ok and not audit.denied
+        assert audit.owner == "owner"
+        assert audit.version == f"3.{minor}.{patch}"
+        assert not audit.limitations
+        assert paths == ["/api/server/version", "/api/api-keys/me", "/api/users/me"]
+        captured = capsys.readouterr()
+        assert captured.err == warning
+        assert captured.out == ""
+    finally:
+        api.close()
+
+
+@pytest.mark.parametrize(
+    ("major", "minor", "patch", "prerelease"),
+    [(3, 1, 0, None), (4, 0, 0, None), (2, 7, 5, None), (3, 4, 2, "rc.1")],
+)
+def test_preflight_unsupported_versions(
+    major: int,
+    minor: int,
+    patch: int,
+    prerelease: str | None,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    paths: list[str] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        return httpx.Response(
+            200,
+            json={"major": major, "minor": minor, "patch": patch, "prerelease": prerelease},
+        )
+
+    audit = Audit(1)
+    api = API("https://example.invalid", KEY, audit, httpx.MockTransport(handle))
+    try:
+        assert not api.preflight()
+        assert audit.denied and not audit.preflight_ok
+        assert paths == ["/api/server/version"]
+        assert [(gap["code"], gap["stage"]) for gap in audit.limitations] == [
+            ("unsupported_version", "preflight")
+        ]
+        captured = capsys.readouterr()
+        assert captured.err == captured.out == ""
+    finally:
+        api.close()
+
+
 def test_empty_cursor_page_continues() -> None:
     bodies: list[dict[str, Any]] = []
 
