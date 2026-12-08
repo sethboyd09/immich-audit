@@ -226,6 +226,7 @@ class Case:
     junctions: list[tuple[str, str]] = field(default_factory=list)
     raw_name_patches: list[tuple[str, str]] = field(default_factory=list)
     raw_inputs: dict[str, bytes] = field(default_factory=dict)
+    corrupt_members: list[str] = field(default_factory=list)
     setup_files: dict[str, bytes] = field(default_factory=dict)
     question: str | None = None
     proposed: str | None = None
@@ -585,6 +586,7 @@ def cases() -> list[Case]:
         "nan_json": b'{"url":"x","latitude":NaN}',
         "infinity_json": b'{"url":"x","longitude":Infinity}',
         "overflow_number_json": b'{"url":"x","latitude":1e400}',
+        "lone_surrogate_json": b'{"url":"\ud800"}',
         "invalid_utf8_json": b'{"url":"\xff"}',
     }
     for case_id, raw_json in invalid_json.items():
@@ -617,6 +619,25 @@ def cases() -> list[Case]:
             c.raw_name_patches = [(placeholder, path)]
         c.server["assets"] = []
         gap(c, "invalid_input", "input", paths=[path], additional=[finding("invalid_input", [path], "unsafe_path")])
+
+    c = add(basic("corrupt_member", "A member whose CRC fails is rejected; other members are still read."))
+    c.inputs["part1.zip"] = [(PHOTO, seed()), (SIDECAR, encoded(sidecar()))]
+    c.corrupt_members = [PHOTO]
+    # The fake server would read the corrupt member to compute the checksum.
+    c.server["assets"] = [asset(sha1_hex=hashlib.sha1(seed(), usedforsecurity=False).hexdigest())]
+    gap(
+        c,
+        "invalid_input",
+        "input",
+        paths=[PHOTO],
+        additional=[
+            finding("invalid_input", [PHOTO], "unsupported_zip"),
+            finding("sidecar_orphan", [SIDECAR], "no_media_association"),
+        ],
+    )
+    c.expect["observations"] = [
+        observation(PHOTO, role="invalid", status="invalid", checks={f: "not_applicable" for f in (*FIELDS, "albums")})
+    ]
 
     c = add(basic("corrupt_zip", "An unreadable ZIP container has one invalid empty-path observation."))
     c.inputs = {}
@@ -843,6 +864,15 @@ def cases() -> list[Case]:
         c = add(basic(case_id, "A server field outside its declared type or range is an invalid response."))
         c.server["assets"] = [asset(updates=cast(Object, bad))]
         gap(c, "invalid_response", "assets")
+    c = add(basic("access_denied_page_two", "A 403 after the first search page is access_denied, exit 4."))
+    c.server["assets"] = [asset(), asset("Takeout/Google Photos/b.jpg", "a-2")]
+    c.server["faults"] = [
+        {"type": "page_size", "size": 1},
+        {"type": "status", "path": "/api/search/metadata", "status": 403, "after": 1},
+    ]
+    gap(c, "access_denied", "assets", exit_code=4)
+    c.expect["observations"] = []
+
     c = add(basic("malformed_server_json", "Malformed required server JSON is incomplete, without absence findings."))
     c.server["faults"] = [{"type": "malformed", "path": "/api/search/metadata"}]
     gap(c, "invalid_response", "assets")
@@ -1401,6 +1431,21 @@ def safe_folder_write(root: Path, name: str, data: bytes) -> None:
     path.write_bytes(data)
 
 
+def corrupt_zip_members(path: Path, names: list[str]) -> None:
+    """Flip one stored data byte of each named member so only its CRC check fails."""
+    raw = bytearray(path.read_bytes())
+    with zipfile.ZipFile(path) as archive:
+        for info in archive.infolist():
+            if info.filename in names:
+                name_len, extra_len = struct.unpack_from("<HH", raw, info.header_offset + 26)
+                start = info.header_offset + 30 + name_len + extra_len
+                assert info.compress_type == zipfile.ZIP_STORED and info.file_size > 0
+                raw[start + info.file_size // 2] ^= 0xFF
+    path.write_bytes(bytes(raw))
+    with zipfile.ZipFile(path) as archive:
+        assert archive.testzip() in names
+
+
 def patch_zip_names(path: Path, replacements: list[tuple[str, str]]) -> None:
     """Patch equal-length filename bytes in local headers and the central index.
 
@@ -1483,6 +1528,8 @@ def build(all_cases: list[Case], root: Path = BUILD) -> tuple[Object, list[str]]
                 write_zip(destination, members, symlink=case.id == "zip_symlink")
                 if case.raw_name_patches:
                     patch_zip_names(destination, case.raw_name_patches)
+                if case.corrupt_members:
+                    corrupt_zip_members(destination, case.corrupt_members)
         for name, data in {**case.raw_inputs, **case.setup_files}.items():
             safe_folder_write(directory, name, data)
         for name, target in case.symlinks:

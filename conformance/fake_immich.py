@@ -44,6 +44,7 @@ class FakeState:
     requests: list[Recorded] = field(default_factory=list)
     violations: list[str] = field(default_factory=list)
     fault_hits: dict[int, int] = field(default_factory=dict)
+    fault_seen: dict[int, int] = field(default_factory=dict)
     served: dict[str, int] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock)
 
@@ -298,6 +299,10 @@ class Handler(BaseHTTPRequestHandler):
                 if fault.get("path") not in (None, path):
                     continue
                 if "album_id" in fault and fault["album_id"] not in searched_albums:
+                    continue
+                seen = state.fault_seen.get(index, 0)
+                state.fault_seen[index] = seen + 1
+                if seen < fault.get("after", 0):
                     continue
                 hits = state.fault_hits.get(index, 0)
                 if fault["type"] == "status" and hits < fault.get("times", 1):

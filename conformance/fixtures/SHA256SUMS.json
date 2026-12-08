@@ -7,6 +7,7 @@
     "motion.mov": "249151a93e850ead14cdd9864d9d82a591c30c7ab02a9fc9e730bc8beaefd76d"
   },
   "accepted_3_4_5/part1.zip": "4d6b585264d69792085f356207fa4413fae5148ef221b05846cbd881122a20ec",
+  "access_denied_page_two/part1.zip": "4d6b585264d69792085f356207fa4413fae5148ef221b05846cbd881122a20ec",
   "album_equal/part1.zip": "2626a0ce73d0892054713768d42bd6b5e2aede8e77b11f32f000df4fc5ccdb04",
   "album_membership_missing/part1.zip": "2626a0ce73d0892054713768d42bd6b5e2aede8e77b11f32f000df4fc5ccdb04",
   "album_metadata_full_fields/part1.zip": "2bf67e9c4dbf2cdeda8dc8cbf5b2f20574985fadbba53e654b0b88b3ab9f9543",
@@ -15,6 +16,7 @@
   "basic_exact_match/part1.zip": "4d6b585264d69792085f356207fa4413fae5148ef221b05846cbd881122a20ec",
   "capture_subsecond_equal/part1.zip": "4d6b585264d69792085f356207fa4413fae5148ef221b05846cbd881122a20ec",
   "conflicting_sidecars/part1.zip": "ad96465dc0d856b71c780d8ca9cdfd2b23b9cb956674284c1d79fcef9e9ec766",
+  "corrupt_member/part1.zip": "a6b8879baa01120099489c92d2255c7657f6e80dad810962bbee2447944f2557",
   "corrupt_zip/part1.zip": "4ae1bd7ddcc89a6b1649459bc1b972fdc88e615e457caf354450194f5552a5bb",
   "deep_json/part1.zip": "d245ba1b53113ec19f29e7977d9d17c22eb2d297be6b6be8c81e367c4b917a83",
   "default_absent_favorite/part1.zip": "0186296caf6b6fdd27254a5a7d68120c16a77b648980fcf812ec1a7fbc573cc0",
@@ -67,6 +69,7 @@
   "live_photo_pair/part1.zip": "ee3057cdaf42ab63f564da6cf437876b7a6f53a12ad6a517fd82dda3dfe4543d",
   "localized_album_metadata/part1.zip": "70c63c34411a10ffa4cf8308336cf1e476d4878eee5442a65520be3f533954ab",
   "locked_asset_exclusion/part1.zip": "4d6b585264d69792085f356207fa4413fae5148ef221b05846cbd881122a20ec",
+  "lone_surrogate_json/part1.zip": "994596ff77c256b8a44cb1d1c4905b120ed9a0c075d425798a14664847ac4fef",
   "malformed_json/part1.zip": "e43f20be59e3afec2011618ad78910c84f453e79c4a670c0085e3f0e2f07759c",
   "malformed_server_json/part1.zip": "4d6b585264d69792085f356207fa4413fae5148ef221b05846cbd881122a20ec",
   "media_without_sidecar/part1.zip": "04e2611b531e4fdbac96b4bab73b41730e8af518f49f5b1465f689a4a73ecbad",
