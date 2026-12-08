@@ -1,20 +1,42 @@
-# immich-audit
+# immich-audit: check your Google Photos Takeout import into Immich
 
-Check that a Google Photos Takeout made it into [Immich](https://immich.app) intact.
+**Did all my Google Photos actually make it into Immich?** `immich-audit` answers that.
+It compares your Google Takeout export with your [Immich](https://immich.app) library,
+photo by photo, and tells you what is missing or wrong before you delete anything
+from Google Photos.
 
-`immich-audit` reads your Takeout ZIPs or folders, hashes every photo and video, and
-compares them with your Immich library through its API. It reports what is missing,
-which metadata differs (capture time, GPS, description, favorite, archived), which
-albums or album memberships did not carry over, and anything it could not check.
-It is strictly read-only: it never uploads, changes or deletes anything, and it
-never extracts your media to disk.
+Use it after importing with [immich-go](https://github.com/simulot/immich-go), the
+Immich CLI, the web uploader, or any other migration method.
+
+## What it finds
+
+| Problem after migrating from Google Photos | Reported as |
+|---|---|
+| Photos or videos that never reached Immich | `missing` |
+| Wrong date or time taken (the common "all my photos show the import date" problem) | `metadata_differs` on `capture_time` |
+| Lost GPS location, description, favorite or archived status | `metadata_differs` on that field |
+| Google Photos albums that are not in Immich | `album_missing` |
+| Photos that are in Immich but not in their album | `album_membership_missing` |
+| Duplicates in the Takeout or in Immich | `takeout_duplicate`, `server_duplicate` |
+| Photos with no Takeout JSON sidecar, or sidecars with no photo | `media_without_sidecar`, `sidecar_orphan` |
+| Corrupt or unreadable Takeout files | `invalid_input` |
+| Anything it could not check, with the reason | `not_inspected` |
+
+Photos are matched by content (the same SHA-1 checksum Immich stores), not by file
+name, so renamed files, `(1)` suffixes and Takeout's truncated names do not cause
+false alarms. It reads split Takeout ZIPs (`takeout-...-001.zip`, `-002.zip`, ...)
+directly, without unzipping them.
+
+**Safe to run on your real library:** it is strictly read-only. It never uploads,
+changes or deletes anything in Immich, and it never extracts your photos to disk.
+Your API key is never written to the report.
 
 ## Install
 
 Requires Python 3.12 or later.
 
 ```console
-pipx install git+https://github.com/<owner>/immich-audit
+pipx install git+https://github.com/sethboyd09/immich-audit
 ```
 
 or, from a clone, `pip install .`. For development, `pip install -e '.[dev]'`.
@@ -28,6 +50,16 @@ Create an Immich API key with `asset.read`, `album.read` and `user.read`
 immich-audit scan --takeout export1=/photos/part1.zip --takeout export1=/photos/part2.zip --server https://immich.example --out audit.json --text
 immich-audit scan --takeout export2=/photos/folder --server http://localhost:2283/api --out audit-profile.json --profile immich-go --cache working.sqlite
 ```
+
+The `--text` option prints a one-line summary, for example:
+
+```text
+complete=true issues=2 info=1 limitations=0
+```
+
+The full results are in the JSON report. Exit code 0 means everything checked out,
+1 means problems were found, and 2 means part of the audit could not be completed
+(see [Exit codes](#exit-codes)).
 
 Set `IMMICH_API_KEY` in your environment. With no value, an interactive terminal
 gets a hidden prompt. There is no credential argument. Keys shorter than eight
@@ -95,6 +127,23 @@ Exit codes, in precedence order:
 By default stdout is empty. `--text` writes one summary line after the report is
 saved. Completion never authorizes deleting originals, and a discrepancy does
 not establish that an importer caused it.
+
+## Common questions
+
+**Can I delete Google Photos after importing into Immich?** Only once a complete
+audit (`complete=true`) reports no `missing` photos. Even then, keep your Takeout
+archives: a clean audit does not authorize deleting originals.
+
+**immich-go says it finished. Why check?** Importers can skip files they cannot
+match, pick the wrong date when the JSON sidecar name is truncated, or drop
+albums. This tool checks the result independently of the importer.
+
+**My photos show the wrong date in Immich.** Run the audit; every photo whose
+Immich date differs from the Takeout JSON `photoTakenTime` is listed with both
+values.
+
+**Which Immich versions work?** Immich 3.4.x (tested on 3.4.2). Other versions are
+refused rather than guessed at.
 
 ## How it was built
 

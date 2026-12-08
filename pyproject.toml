@@ -5,11 +5,25 @@ build-backend = "hatchling.build"
 [project]
 name = "immich-audit"
 version = "0.1.0"
-description = "Read-only, content-checksum audit of Google Takeout against Immich"
+description = "Check that your Google Photos Takeout fully imported into Immich: missing photos, wrong dates, lost albums"
 requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
+keywords = ["immich", "google-photos", "google-takeout", "takeout", "immich-go", "photo-migration", "self-hosted", "audit"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Multimedia :: Graphics",
+  "Topic :: System :: Archiving :: Backup",
+]
 dependencies = ["httpx>=0.28,<0.29"]
+
+[project.urls]
+Homepage = "https://github.com/sethboyd09/immich-audit"
+Issues = "https://github.com/sethboyd09/immich-audit/issues"
 
 [project.optional-dependencies]
 dev = [
