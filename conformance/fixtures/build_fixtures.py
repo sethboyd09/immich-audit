@@ -586,7 +586,7 @@ def cases() -> list[Case]:
         "nan_json": b'{"url":"x","latitude":NaN}',
         "infinity_json": b'{"url":"x","longitude":Infinity}',
         "overflow_number_json": b'{"url":"x","latitude":1e400}',
-        "lone_surrogate_json": b'{"url":"\ud800"}',
+        "lone_surrogate_json": b'{"url":"\\ud800"}',
         "invalid_utf8_json": b'{"url":"\xff"}',
     }
     for case_id, raw_json in invalid_json.items():
