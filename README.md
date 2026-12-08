@@ -138,5 +138,5 @@ generation, populated-server checks, wheel installation checks and the resource
 benchmark are separate release checks. Codex ran standalone Ruff formatting and
 lint successfully while preparing the joint build. Claude (Anthropic) ran strict mypy, pytest,
 the conformance suite, the live Immich 3.4.2 test, a clean-venv wheel install and the
-memory benchmark on the joint build; all pass. A dependency lock and sdist check are
-not done yet. Licensed under the MIT License (see `LICENSE`).
+memory benchmark on the joint build; all pass. The sdist and wheel build from a clean clone
+and install into a clean environment. CI runs every check on Linux and Windows. Licensed under the MIT License (see `LICENSE`).
